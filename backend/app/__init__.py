@@ -1,0 +1,1 @@
+"""SAARTHI backend application package."""
