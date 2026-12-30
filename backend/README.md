@@ -63,6 +63,34 @@ FastAPI + PostgreSQL 17 backend for **SAARTHI** (Chhatrapati Sambhajinagar, Maha
 - `GET /api/v1/reports/admin` *(Protected by `X-Admin-Token`)* — Admin list with `reporter_contact` and `status_history`
 - `PATCH /api/v1/reports/{report_id}/status` *(Protected by `X-Admin-Token`)* — Transition report lifecycle status
 
+### AI Intelligence & Multilingual Assistant (`Phase 5`)
+- `GET /api/v1/ai/status` — Reports Gemini configuration status, active model, supported languages, and limits (never exposes `GEMINI_API_KEY`)
+- `POST /api/v1/ai/interpret-journey` — Extracts validated journey preferences from English, Hindi, or Marathi natural-language text
+- `POST /api/v1/ai/plan-journey` — Orchestrates Gemini interpretation → Pydantic validation → deterministic `plan_journey()` → grounded Gemini explanation
+- `POST /api/v1/ai/classify-report` — Advisory report categorization (`advisory_only: true`, `requires_human_review: true`)
+
+---
+
+## Gemini AI Configuration & Guardrails
+
+### Environment Variables
+- `GEMINI_API_KEY` — Google Gemini API key (backend-only; never expose to frontend or Git)
+- `GEMINI_MODEL=gemini-2.5-flash` — Configurable Gemini model identifier
+- `GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta`
+- `GEMINI_TIMEOUT_SECONDS=10.0` — HTTP timeout per Gemini call
+- `AI_RATE_LIMIT_PER_MINUTE=15` — Requests per minute per client IP
+- `AI_MAX_INPUT_LENGTH=500` — Character cap applied before prompt assembly
+
+### Supported Languages
+- English (`en`), Hindi (`hi`), and Marathi (`mr`), plus `preferred_language: "auto"` for automatic detection.
+- Structured JSON keys, coordinates, IDs, and status codes (`estimated`, `unknown`, `verified`) remain language-independent. Translation quality is best-effort and not guaranteed perfect.
+
+### Workflows & Safety
+- **Journey interpretation (`POST /api/v1/ai/plan-journey`):** Gemini extracts preferences only; missing `origin` or `destination` returns `status: "needs_clarification"` without inventing locations. Actual routing, fares (`null` when unavailable), and accessibility checks run strictly in deterministic backend services.
+- **Report classification (`POST /api/v1/ai/classify-report`):** Suggestions are strictly advisory and never verify, resolve, or alter database report statuses.
+- **Prompt-injection & error handling:** Untrusted text is sanitized and wrapped in `<untrusted_user_input>` delimiters; all model outputs pass strict `extra="forbid"` Pydantic validation (`502` on malformed output, `503` on missing key/quota, `504` on timeout).
+- **Rate-limiting note:** The initial `SlidingWindowRateLimiter` is process-local (in-memory per client IP) and should be replaced with a shared Redis store if running multiple backend server workers.
+
 ---
 
 ## Community Report Lifecycle

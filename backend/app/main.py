@@ -4,7 +4,7 @@ from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import check_database_connection, get_settings
-from app.routers import accessibility, dashboard, journeys, reports
+from app.routers import accessibility, ai, dashboard, journeys, reports
 from app.schemas import HealthResponse, WelcomeResponse
 
 settings = get_settings()
@@ -30,6 +30,7 @@ app.include_router(journeys.router)
 app.include_router(reports.router)
 app.include_router(accessibility.router)
 app.include_router(dashboard.router)
+app.include_router(ai.router)
 
 
 @app.get("/", response_model=WelcomeResponse, tags=["General"])

@@ -1,7 +1,21 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
+from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -220,3 +234,388 @@ class ReportImage(Base):
     )
 
     report: Mapped["CommunityReport"] = relationship(back_populates="images")
+
+
+TRANSIT_DATA_STATUS_VALUES = (
+    "verified",
+    "unverified",
+    "estimated",
+    "outdated",
+    "unavailable",
+)
+TRANSIT_STATUS_CHECK = (
+    "('verified', 'unverified', 'estimated', 'outdated', 'unavailable')"
+)
+
+
+class TransportDataSource(Base):
+    """Provenance registry for every imported or audited public transport dataset."""
+
+    __tablename__ = "transport_data_sources"
+    __table_args__ = (
+        CheckConstraint(
+            f"verification_status IN {TRANSIT_STATUS_CHECK}",
+            name="ck_transport_data_sources_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    source_name: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    source_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    retrieved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified", index=True
+    )
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    stops: Mapped[list["TransitStop"]] = relationship(back_populates="source")
+    routes: Mapped[list["TransitRoute"]] = relationship(back_populates="source")
+    schedules: Mapped[list["TransitSchedule"]] = relationship(back_populates="source")
+    fares: Mapped[list["TransitFare"]] = relationship(back_populates="source")
+
+
+class TransportAgency(Base):
+    """Public or regional transit operator/authority."""
+
+    __tablename__ = "transport_agencies"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(
+        String(160), unique=True, nullable=False, index=True
+    )
+    agency_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    contact_information: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    routes: Mapped[list["TransitRoute"]] = relationship(back_populates="agency")
+    fares: Mapped[list["TransitFare"]] = relationship(back_populates="agency")
+
+
+class TransitStop(Base):
+    """Physical stop or station node; missing coordinates remain NULL."""
+
+    __tablename__ = "transit_stops"
+    __table_args__ = (
+        CheckConstraint(
+            "latitude IS NULL OR (latitude >= -90.0 AND latitude <= 90.0)",
+            name="ck_transit_stops_lat_range",
+        ),
+        CheckConstraint(
+            "longitude IS NULL OR (longitude >= -180.0 AND longitude <= 180.0)",
+            name="ck_transit_stops_lon_range",
+        ),
+        CheckConstraint(
+            "(latitude IS NULL) = (longitude IS NULL)",
+            name="ck_transit_stops_coord_pair",
+        ),
+        CheckConstraint(
+            "wheelchair_boarding_status IN ('accessible', 'inaccessible', 'unknown')",
+            name="ck_transit_stops_wheelchair_status",
+        ),
+        CheckConstraint(
+            f"data_status IN {TRANSIT_STATUS_CHECK}",
+            name="ck_transit_stops_data_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    external_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, index=True
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    locality: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    landmark: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    wheelchair_boarding_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="unknown"
+    )
+    data_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified", index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    source: Mapped["TransportDataSource"] = relationship(back_populates="stops")
+    route_stops: Mapped[list["TransitRouteStop"]] = relationship(
+        back_populates="stop"
+    )
+
+
+class TransitRoute(Base):
+    """Named public transport route operated by an agency."""
+
+    __tablename__ = "transit_routes"
+    __table_args__ = (
+        UniqueConstraint(
+            "agency_id",
+            "external_id",
+            name="uq_transit_routes_agency_external_id",
+        ),
+        CheckConstraint(
+            f"data_status IN {TRANSIT_STATUS_CHECK}",
+            name="ck_transit_routes_data_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    external_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, index=True
+    )
+    agency_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_agencies.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    route_number: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    route_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    transport_mode: Mapped[str] = mapped_column(
+        String(40), nullable=False, index=True
+    )
+    direction: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    origin_stop_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_stops.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    destination_stop_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_stops.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    data_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified", index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    agency: Mapped["TransportAgency"] = relationship(back_populates="routes")
+    source: Mapped["TransportDataSource"] = relationship(back_populates="routes")
+    origin_stop: Mapped["TransitStop | None"] = relationship(
+        foreign_keys=[origin_stop_id]
+    )
+    destination_stop: Mapped["TransitStop | None"] = relationship(
+        foreign_keys=[destination_stop_id]
+    )
+    route_stops: Mapped[list["TransitRouteStop"]] = relationship(
+        back_populates="route",
+        cascade="all, delete-orphan",
+        order_by="TransitRouteStop.stop_sequence.asc()",
+    )
+    schedules: Mapped[list["TransitSchedule"]] = relationship(
+        back_populates="route",
+        cascade="all, delete-orphan",
+    )
+    fares: Mapped[list["TransitFare"]] = relationship(back_populates="route")
+
+
+class TransitRouteStop(Base):
+    """Ordered stop membership along a TransitRoute; prevents duplicate sequences."""
+
+    __tablename__ = "transit_route_stops"
+    __table_args__ = (
+        UniqueConstraint(
+            "route_id",
+            "stop_sequence",
+            name="uq_transit_route_stops_route_seq",
+        ),
+        CheckConstraint(
+            "stop_sequence >= 1",
+            name="ck_transit_route_stops_sequence_positive",
+        ),
+        CheckConstraint(
+            "estimated_distance_from_previous IS NULL OR estimated_distance_from_previous >= 0",
+            name="ck_transit_route_stops_distance_non_negative",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    route_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_routes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    stop_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_stops.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    stop_sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimated_distance_from_previous: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )
+
+    route: Mapped["TransitRoute"] = relationship(back_populates="route_stops")
+    stop: Mapped["TransitStop"] = relationship(back_populates="route_stops")
+
+
+class TransitSchedule(Base):
+    """Static timetable or headway metadata; missing timings remain NULL."""
+
+    __tablename__ = "transit_schedules"
+    __table_args__ = (
+        CheckConstraint(
+            "frequency_minutes IS NULL OR frequency_minutes > 0",
+            name="ck_transit_schedules_frequency_positive",
+        ),
+        CheckConstraint(
+            f"data_status IN {TRANSIT_STATUS_CHECK}",
+            name="ck_transit_schedules_data_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    route_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_routes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    direction: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    first_departure: Mapped[time | None] = mapped_column(Time, nullable=True)
+    last_departure: Mapped[time | None] = mapped_column(Time, nullable=True)
+    frequency_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    operating_days: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    data_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unavailable", index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    route: Mapped["TransitRoute"] = relationship(back_populates="schedules")
+    source: Mapped["TransportDataSource"] = relationship(back_populates="schedules")
+
+
+class TransitFare(Base):
+    """Fare rules in INR; missing fare values remain NULL."""
+
+    __tablename__ = "transit_fares"
+    __table_args__ = (
+        CheckConstraint(
+            "minimum_distance IS NULL OR minimum_distance >= 0",
+            name="ck_transit_fares_min_dist_non_negative",
+        ),
+        CheckConstraint(
+            "maximum_distance IS NULL OR maximum_distance >= 0",
+            name="ck_transit_fares_max_dist_non_negative",
+        ),
+        CheckConstraint(
+            "adult_fare IS NULL OR adult_fare >= 0",
+            name="ck_transit_fares_adult_fare_non_negative",
+        ),
+        CheckConstraint(
+            "child_fare IS NULL OR child_fare >= 0",
+            name="ck_transit_fares_child_fare_non_negative",
+        ),
+        CheckConstraint(
+            f"data_status IN {TRANSIT_STATUS_CHECK}",
+            name="ck_transit_fares_data_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    agency_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_agencies.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    route_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transit_routes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    fare_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    minimum_distance: Mapped[float | None] = mapped_column(Float, nullable=True)
+    maximum_distance: Mapped[float | None] = mapped_column(Float, nullable=True)
+    adult_fare: Mapped[Decimal | None] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    child_fare: Mapped[Decimal | None] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    concession_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    data_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unavailable", index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("transport_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    agency: Mapped["TransportAgency"] = relationship(back_populates="fares")
+    route: Mapped["TransitRoute | None"] = relationship(back_populates="fares")
+    source: Mapped["TransportDataSource"] = relationship(back_populates="fares")

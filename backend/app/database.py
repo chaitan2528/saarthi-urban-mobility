@@ -25,6 +25,11 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: float = 10.0
+    ai_rate_limit_per_minute: int = 15
+    ai_max_input_length: int = 500
     admin_api_token: str = ""
 
     # Community report image uploads
