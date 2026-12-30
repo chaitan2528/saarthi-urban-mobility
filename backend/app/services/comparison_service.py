@@ -55,7 +55,12 @@ def compare_and_rank_journeys(
         if travel_preference == "fastest":
             score = duration_min
         elif travel_preference in ("most_accessible", "accessibility"):
-            a11y_penalty = 0.0 if accessibility.verification_status == "verified" else 50.0
+            a11y_penalty = (
+                0.0
+                if accessibility.assessment_result
+                == "suitable_based_on_verified_data"
+                else 100.0
+            )
             score = duration_min + distance_km * 2.0 + a11y_penalty
         elif travel_preference == "cheapest":
             # Without fare tables, shorter distance is the only honest proxy
@@ -80,9 +85,11 @@ def compare_and_rank_journeys(
                 walking_distance_m=None,
                 accessibility={
                     "verification_status": accessibility.verification_status,
+                    "assessment_result": accessibility.assessment_result,
                     "wheelchair_accessible": accessibility.wheelchair_accessible,
                     "step_free_access": accessibility.step_free_access,
                     "has_seating": accessibility.has_seating,
+                    "tactile_paving": accessibility.tactile_paving,
                     "notes": accessibility.notes,
                 },
                 data_verification_status="estimated",

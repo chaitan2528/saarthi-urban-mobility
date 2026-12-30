@@ -71,6 +71,10 @@ class AccessibilityInfo(Base):
     data_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="unavailable"
     )
+    source_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False

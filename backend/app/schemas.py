@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -110,9 +111,11 @@ class JourneyAccessibilityDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     verification_status: str
+    assessment_result: str | None = None
     wheelchair_accessible: bool | None
     step_free_access: bool | None
     has_seating: bool | None
+    tactile_paving: bool | None = None
     notes: str
 
 
@@ -160,3 +163,93 @@ class ProvidersResponse(BaseModel):
 
     city: str
     providers: list[ProviderInfo]
+
+
+AccessibilityStatusType = Literal["verified", "unverified", "unknown"]
+AssessmentResultType = Literal[
+    "suitable_based_on_verified_data",
+    "unsuitable_based_on_verified_data",
+    "insufficient_information",
+]
+
+
+class AccessibilityLocationResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    id: UUID
+    location_name: str
+    wheelchair_accessible: bool | None
+    step_free_access: bool | None
+    has_seating: bool | None
+    tactile_paving: bool | None
+    data_status: str
+    source_name: str | None = None
+    last_verified_at: datetime | None = None
+    notes: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AccessibilityLocationsListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    items: list[AccessibilityLocationResponse]
+
+
+class AccessibilityLocationUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    location_name: str | None = Field(default=None, min_length=2, max_length=160)
+    wheelchair_accessible: bool | None = None
+    step_free_access: bool | None = None
+    has_seating: bool | None = None
+    tactile_paving: bool | None = None
+    data_status: AccessibilityStatusType
+    source_name: str | None = Field(default=None, max_length=160)
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("location_name")
+    @classmethod
+    def clean_location_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("location_name must contain at least 2 characters.")
+        return cleaned
+
+
+class AccessibilityAssessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    location_id: UUID | None = None
+    location_name: str | None = Field(default=None, min_length=2, max_length=160)
+    wheelchair_required: bool = False
+    avoid_stairs: bool = False
+    minimize_walking: bool = False
+    require_seating: bool = False
+    tactile_paving_required: bool = False
+    walking_distance_m: float | None = Field(default=None, ge=0.0, le=50000.0)
+
+
+class AccessibilityCriteriaItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    criterion: str
+    required: bool
+    status: Literal["accessible", "inaccessible", "unknown"]
+    verified: bool
+
+
+class AccessibilityAssessResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    result: AssessmentResultType
+    verification_status: AccessibilityStatusType
+    location: AccessibilityLocationResponse | None = None
+    criteria: list[AccessibilityCriteriaItem]
+    warnings: list[str]
+    message: str

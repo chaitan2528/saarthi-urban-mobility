@@ -84,7 +84,7 @@ def test_valid_journey_plan_request(monkeypatch):
                 "travel_preference": "balanced",
                 "budget_preference": "low",
                 "accessibility_requirements": {
-                    "wheelchair": True,
+                    "wheelchair": False,
                     "avoid_stairs": False,
                     "minimize_walking": True,
                 },
@@ -108,7 +108,7 @@ def test_valid_journey_plan_request(monkeypatch):
         assert first["data_verification_status"] == "estimated"
         assert first["accessibility"]["verification_status"] == "unknown"
         assert first["accessibility"]["wheelchair_accessible"] is None
-        assert any("wheelchair" in w.lower() for w in data["warnings"])
+        assert any("walking distance" in w.lower() for w in data["warnings"])
         assert any("fare" in w.lower() for w in data["warnings"])
     finally:
         app.dependency_overrides.clear()

@@ -148,9 +148,28 @@ async def plan_journey(
         for j in ranked
     ]
 
-    recommended_model = journey_models[0] if recommended and journey_models else None
+    strict_a11y_requested = (
+        payload.travel_preference in ("most_accessible", "accessibility")
+        or payload.accessibility_requirements.wheelchair
+        or payload.accessibility_requirements.avoid_stairs
+    )
 
-    all_warnings = [*comparison_warnings, *accessibility_eval.warnings]
+    if (
+        strict_a11y_requested
+        and accessibility_eval.assessment_result != "suitable_based_on_verified_data"
+    ):
+        recommended_model = None
+        all_warnings = [
+            *comparison_warnings,
+            *accessibility_eval.warnings,
+            (
+                "No journey is recommended as accessible because verified "
+                "wheelchair or step-free data is unavailable or unsuitable."
+            ),
+        ]
+    else:
+        recommended_model = journey_models[0] if recommended and journey_models else None
+        all_warnings = [*comparison_warnings, *accessibility_eval.warnings]
     data_sources = list(
         dict.fromkeys(
             [
