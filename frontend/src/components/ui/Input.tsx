@@ -30,25 +30,26 @@ export function Input({
   const helperId = `${inputId}-helper`
   const errorId = `${inputId}-error`
 
-  const describedBy = [
-    error ? errorId : null,
-    helperText && !error ? helperId : null,
-    props['aria-describedby'] ?? null,
-  ]
-    .filter(Boolean)
-    .join(' ') || undefined
+  const describedBy =
+    [
+      error ? errorId : null,
+      helperText && !error ? helperId : null,
+      props['aria-describedby'] ?? null,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   const inputClasses = [
-    'block h-11 w-full rounded-[var(--radius-lg)] bg-[var(--color-white)]',
-    'text-[var(--text-sm)] font-normal text-[var(--color-text-primary)]',
+    'block h-11 w-full rounded-[var(--radius-md)] bg-[var(--color-white)]',
+    'font-[var(--font-sans)] text-[var(--text-sm)] font-normal text-[var(--color-text-primary)]',
     'placeholder:text-[var(--color-text-muted)]',
-    'border shadow-[var(--shadow-xs)]',
-    'transition-[border-color,box-shadow,background-color] duration-[var(--transition-fast)]',
+    'border',
+    'transition-[border-color,background-color] duration-[var(--transition-fast)]',
     'focus-visible:outline-2 focus-visible:outline-offset-0',
     error
       ? 'border-[var(--color-error)] focus-visible:outline-[var(--color-error)]'
-      : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)] focus-visible:border-[var(--color-cyan)] focus-visible:outline-[var(--color-cyan)]',
-    'disabled:cursor-not-allowed disabled:bg-[var(--color-neutral-bg)] disabled:text-[var(--color-text-muted)]',
+      : 'border-[var(--color-border-strong)] hover:border-[var(--color-navy)] focus-visible:border-[var(--color-accent-hover)] focus-visible:outline-[var(--color-cyan)]',
+    'disabled:cursor-not-allowed disabled:border-[var(--color-border)] disabled:bg-[var(--color-surface-subtle)] disabled:text-[var(--color-text-muted)]',
     leftIcon ? 'pl-10' : 'pl-3.5',
     rightIcon ? 'pr-10' : 'pr-3.5',
     className,
@@ -69,7 +70,7 @@ export function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="text-[var(--text-sm)] font-medium text-[var(--color-text-primary)]"
+          className="text-[var(--text-sm)] font-medium leading-[var(--leading-snug)] text-[var(--color-text-primary)]"
         >
           {label}
           {required && (

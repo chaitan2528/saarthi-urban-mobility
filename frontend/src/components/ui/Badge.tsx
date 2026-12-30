@@ -4,6 +4,7 @@ export type BadgeVariant =
   | 'default'
   | 'navy'
   | 'info'
+  | 'violet'
   | 'success'
   | 'warning'
   | 'error'
@@ -24,6 +25,8 @@ const variantClasses: Record<BadgeVariant, string> = {
     'bg-[var(--color-navy)] text-[var(--color-text-inverse)] border-[var(--color-navy)]',
   info:
     'bg-[var(--color-info-bg)] text-[var(--color-info-text)] border-[var(--color-info-border)]',
+  violet:
+    'bg-[var(--color-brand-violet-bg)] text-[var(--color-brand-violet)] border-[var(--color-brand-violet-border)]',
   success:
     'bg-[var(--color-success-bg)] text-[var(--color-success-text)] border-[var(--color-success-border)]',
   warning:
@@ -35,7 +38,8 @@ const variantClasses: Record<BadgeVariant, string> = {
 const dotColorClasses: Record<BadgeVariant, string> = {
   default: 'bg-[var(--color-text-muted)]',
   navy: 'bg-[var(--color-cyan)]',
-  info: 'bg-[var(--color-cyan-hover)]',
+  info: 'bg-[var(--color-accent-hover)]',
+  violet: 'bg-[var(--color-brand-violet)]',
   success: 'bg-[var(--color-success)]',
   warning: 'bg-[var(--color-warning)]',
   error: 'bg-[var(--color-error)]',
@@ -56,7 +60,7 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const classes = [
-    'inline-flex items-center rounded-[var(--radius-full)] border font-medium leading-none whitespace-nowrap',
+    'inline-flex items-center rounded-[var(--radius-sm)] border font-[var(--font-sans)] font-medium leading-none whitespace-nowrap',
     variantClasses[variant],
     sizeClasses[size],
     className,

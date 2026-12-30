@@ -1,20 +1,66 @@
+import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
+import { MainLayout } from './layouts/MainLayout'
+import {
+  AboutPage,
+  ExplorePage,
+  HomePage,
+  PlannerPage,
+  SignInPage,
+} from './pages'
+import { Card, CardContent, CardDescription, CardHeader } from './components/ui'
+
+function SubpageShell() {
+  return (
+    <div className="saarthi-container py-8">
+      <Outlet />
+    </div>
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <section aria-labelledby="not-found-heading" className="mx-auto max-w-xl py-8">
+      <Card>
+        <CardHeader>
+          <h1
+            id="not-found-heading"
+            className="text-[length:var(--text-2xl)] font-bold leading-[var(--leading-tight)] text-[var(--color-navy)]"
+          >
+            Page Not Found
+          </h1>
+          <CardDescription>
+            The page you requested does not exist.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link
+            to="/"
+            className="text-[length:var(--text-sm)] font-semibold text-[var(--color-accent-hover)] underline underline-offset-4 hover:text-[var(--color-navy)]"
+          >
+            Back to Home
+          </Link>
+        </CardContent>
+      </Card>
+    </section>
+  )
+}
+
 function App() {
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-5xl font-bold text-white">
-          SAARTHI
-        </h1>
-
-        <p className="mt-4 text-lg text-cyan-400">
-          Smart Urban Mobility Starts Here.
-        </p>
-
-        <button className="mt-8 rounded-xl bg-cyan-500 px-6 py-3 font-semibold text-white hover:bg-cyan-600">
-          Explore SAARTHI
-        </button>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route index element={<HomePage />} />
+          <Route element={<SubpageShell />}>
+            <Route path="plan" element={<PlannerPage />} />
+            <Route path="explore" element={<ExplorePage />} />
+            <Route path="about" element={<AboutPage />} />
+            <Route path="sign-in" element={<SignInPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 

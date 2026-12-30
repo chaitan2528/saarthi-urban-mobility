@@ -34,7 +34,7 @@
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    background-color: var(--color-surface);
+    background-color: var(--color-white);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     font-size: var(--text-base);
@@ -46,12 +46,51 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-display);
     color: var(--color-text-primary);
-    letter-spacing: -0.015em;
+    letter-spacing: var(--tracking-heading);
+    line-height: var(--leading-tight);
   }
 
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
+  }
+}
+
+@layer utilities {
+  /* Centered editorial container for full-width tonal section bands */
+  .saarthi-container {
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--layout-max-width);
+    padding-inline: var(--layout-gutter-mobile);
+  }
+
+  @media (min-width: 640px) {
+    .saarthi-container {
+      padding-inline: var(--layout-gutter-tablet);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .saarthi-container {
+      padding-inline: var(--layout-gutter-desktop);
+    }
+  }
+
+  /* Compact editorial metadata eyebrow (used sparingly) */
+  .saarthi-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  /* Tabular numerals for journey durations, fares, stops, and sequence numbers */
+  .saarthi-nums {
+    font-variant-numeric: tabular-nums;
   }
 }

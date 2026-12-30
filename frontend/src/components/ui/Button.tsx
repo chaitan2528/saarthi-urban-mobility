@@ -22,23 +22,23 @@ export interface ButtonProps extends ComponentPropsWithRef<'button'> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-navy)] text-[var(--color-text-inverse)] border border-transparent shadow-[var(--shadow-xs)] hover:bg-[var(--color-navy-hover)]',
+    'bg-[var(--color-brand-violet)] text-[var(--color-text-inverse)] border border-transparent hover:bg-[var(--color-brand-violet-hover)] active:bg-[var(--color-brand-violet-active)] focus-visible:outline-[var(--color-brand-violet)]',
   accent:
-    'bg-[var(--color-cyan)] text-[var(--color-navy)] border border-transparent shadow-[var(--shadow-xs)] hover:bg-[var(--color-accent-hover)] hover:text-[var(--color-text-inverse)]',
+    'bg-[var(--color-cyan)] text-[var(--color-navy)] border border-transparent hover:bg-[var(--color-accent-hover)] hover:text-[var(--color-text-inverse)] active:bg-[var(--color-navy)] active:text-[var(--color-text-inverse)]',
   secondary:
-    'bg-[var(--color-white)] text-[var(--color-text-primary)] border border-[var(--color-border)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]',
+    'bg-[var(--color-white)] text-[var(--color-navy)] border border-[var(--color-border-strong)] hover:bg-[var(--color-surface)] hover:border-[var(--color-navy)] active:bg-[var(--color-surface-subtle)]',
   outline:
-    'bg-transparent text-[var(--color-navy)] border border-[var(--color-border-strong)] hover:bg-[var(--color-light-blue)] hover:border-[var(--color-cyan)]',
+    'bg-transparent text-[var(--color-navy)] border border-[var(--color-border-strong)] hover:bg-[var(--color-light-blue)] hover:border-[var(--color-accent-hover)] active:bg-[var(--color-info-bg)]',
   ghost:
-    'bg-transparent text-[var(--color-text-primary)] border border-transparent hover:bg-[var(--color-neutral-bg)]',
+    'bg-transparent text-[var(--color-text-primary)] border border-transparent hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-border)]',
   danger:
-    'bg-[var(--color-error)] text-[var(--color-text-inverse)] border border-transparent shadow-[var(--shadow-xs)] hover:bg-[var(--color-error-hover)]',
+    'bg-[var(--color-error)] text-[var(--color-text-inverse)] border border-transparent hover:bg-[var(--color-error-hover)] active:bg-[var(--color-error-hover)]',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-[var(--radius-md)]',
-  md: 'h-11 px-5 text-sm gap-2 rounded-[var(--radius-lg)]',
-  lg: 'h-12 px-6 text-base gap-2.5 rounded-[var(--radius-lg)]',
+  sm: 'h-9 px-3.5 text-[length:var(--text-sm)] gap-1.5 rounded-[var(--radius-sm)]',
+  md: 'h-10.5 px-4.5 text-[length:var(--text-sm)] gap-2 rounded-[var(--radius-md)]',
+  lg: 'h-12 px-6 text-[length:var(--text-base)] gap-2.5 rounded-[var(--radius-md)]',
 }
 
 export function Button({
@@ -57,10 +57,10 @@ export function Button({
   const isDisabled = Boolean(disabled || isLoading)
 
   const classes = [
-    'inline-flex items-center justify-center font-semibold whitespace-nowrap select-none cursor-pointer',
-    'transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--transition-fast)]',
-    'active:scale-[0.99]',
-    'disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100',
+    'inline-flex items-center justify-center font-[var(--font-sans)] font-semibold whitespace-nowrap select-none cursor-pointer',
+    'transition-[background-color,border-color,color,transform] duration-[var(--transition-fast)]',
+    'active:translate-y-px',
+    'disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0',
     variantClasses[variant],
     sizeClasses[size],
     fullWidth ? 'w-full' : '',

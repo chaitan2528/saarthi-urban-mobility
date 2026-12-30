@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react'
 
-export type CardVariant = 'default' | 'surface' | 'outlined'
+export type CardVariant = 'default' | 'surface' | 'outlined' | 'flat'
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg'
 
 export interface CardProps extends ComponentPropsWithRef<'div'> {
@@ -11,18 +11,20 @@ export interface CardProps extends ComponentPropsWithRef<'div'> {
 
 const variantClasses: Record<CardVariant, string> = {
   default:
-    'bg-[var(--color-white)] border border-[var(--color-border)] shadow-[var(--shadow-sm)]',
+    'bg-[var(--color-white)] border border-[var(--color-border)] shadow-[var(--shadow-xs)]',
   surface:
     'bg-[var(--color-surface)] border border-[var(--color-border)]',
   outlined:
     'bg-[var(--color-white)] border border-[var(--color-border-strong)]',
+  flat:
+    'bg-[var(--color-white)] border border-[var(--color-border)]',
 }
 
 const paddingClasses: Record<CardPadding, string> = {
   none: 'p-0',
   sm: 'p-4',
   md: 'p-6',
-  lg: 'p-8',
+  lg: 'p-7 sm:p-8',
 }
 
 export function Card({
@@ -34,11 +36,11 @@ export function Card({
   ...props
 }: CardProps) {
   const classes = [
-    'rounded-[var(--radius-xl)]',
+    'rounded-[var(--radius-panel)]',
     variantClasses[variant],
     paddingClasses[padding],
     interactive
-      ? 'transition-[border-color,box-shadow,transform] duration-[var(--transition-base)] hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-md)]'
+      ? 'transition-[border-color,box-shadow] duration-[var(--transition-base)] hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]'
       : '',
     className,
   ]
@@ -58,7 +60,7 @@ export function CardHeader({
   ...props
 }: ComponentPropsWithRef<'div'>) {
   return (
-    <div className={`flex flex-col gap-1 ${className}`.trim()} {...props}>
+    <div className={`flex flex-col gap-1.5 ${className}`.trim()} {...props}>
       {children}
     </div>
   )
@@ -71,7 +73,7 @@ export function CardTitle({
 }: ComponentPropsWithRef<'h3'>) {
   return (
     <h3
-      className={`text-[var(--text-lg)] font-semibold leading-[var(--leading-snug)] text-[var(--color-text-primary)] ${className}`.trim()}
+      className={`font-[var(--font-display)] text-[var(--text-lg)] font-semibold leading-[var(--leading-snug)] text-[var(--color-text-primary)] ${className}`.trim()}
       {...props}
     >
       {children}
@@ -86,7 +88,7 @@ export function CardDescription({
 }: ComponentPropsWithRef<'p'>) {
   return (
     <p
-      className={`text-[var(--text-sm)] leading-[var(--leading-normal)] text-[var(--color-text-secondary)] ${className}`.trim()}
+      className={`text-[var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] ${className}`.trim()}
       {...props}
     >
       {children}
