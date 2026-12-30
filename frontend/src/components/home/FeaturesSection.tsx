@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../i18n'
 import {
   Accessibility,
   Bus,
@@ -61,6 +62,7 @@ const FEATURES: FeatureItem[] = [
 ]
 
 export function FeaturesSection() {
+  const { t } = useI18n()
   return (
     <section
       aria-labelledby="features-heading"
@@ -73,17 +75,16 @@ export function FeaturesSection() {
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-24">
               <p className="saarthi-label text-[var(--color-accent-hover)]">
-                Platform Capabilities
+                {t('home.featuresLabel')}
               </p>
               <h2
                 id="features-heading"
                 className="mt-2 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]"
               >
-                Mobility Features
+                {t('home.features')}
               </h2>
               <p className="mt-3 text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] sm:text-[length:var(--text-base)]">
-                Every capability is built around deterministic routing, clear
-                provenance labels, and everyday commuter comprehension.
+                {t('home.featuresDescription')}
               </p>
             </div>
           </div>
@@ -112,10 +113,10 @@ export function FeaturesSection() {
                   </div>
 
                   <dt className="font-[var(--font-display)] text-[length:var(--text-base)] font-semibold text-[var(--color-navy)]">
-                    {feature.title}
+                    {t(`featuresList.${idx}.0`, feature.title)}
                   </dt>
                   <dd className="m-0 text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)]">
-                    {feature.description}
+                    {t(`featuresList.${idx}.1`, feature.description)}
                   </dd>
                 </div>
               ))}

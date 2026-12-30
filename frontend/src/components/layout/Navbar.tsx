@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Globe, Menu, X } from 'lucide-react'
 import { Button } from '../ui'
 import { BrandLogo } from '../ui/BrandLogo'
+import { useI18n, type Language } from '../../i18n'
 
 interface NavItem {
   label: string
@@ -15,13 +16,6 @@ interface LanguageOption {
   label: string
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Home', to: '/', end: true },
-  { label: 'Plan Journey', to: '/plan' },
-  { label: 'Explore', to: '/explore' },
-  { label: 'About', to: '/about' },
-]
-
 const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: 'en', label: 'English' },
   { code: 'hi', label: 'हिंदी' },
@@ -29,10 +23,16 @@ const LANGUAGE_OPTIONS: LanguageOption[] = [
 ]
 
 export function Navbar() {
-  const [selectedLanguage, setSelectedLanguage] = useState<LanguageOption['code']>('en')
+  const { language, setLanguage, t } = useI18n()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
+  const navItems: NavItem[] = [
+    { label: t('nav.home'), to: '/', end: true },
+    { label: t('nav.plan'), to: '/plan' },
+    { label: t('nav.explore'), to: '/explore' },
+    { label: t('nav.about'), to: '/about' },
+  ]
 
   useEffect(() => {
     if (!isMobileMenuOpen) return
@@ -92,10 +92,10 @@ export function Navbar() {
         </Link>
 
         <nav
-          aria-label="Primary navigation"
+          aria-label={t('common.navigation')}
           className="hidden h-full items-center gap-5 lg:flex"
         >
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -114,15 +114,13 @@ export function Navbar() {
               aria-hidden="true"
             />
             <label htmlFor="desktop-language-select" className="sr-only">
-              Select language
+              {t('language.label')}
             </label>
             <select
               id="desktop-language-select"
-              value={selectedLanguage}
-              onChange={(event) =>
-                setSelectedLanguage(event.target.value as LanguageOption['code'])
-              }
-              aria-label="Select language"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as Language)}
+              aria-label={t('language.label')}
               className="h-9 cursor-pointer rounded-[var(--radius-sm)] border-0 bg-transparent py-1 pl-8 pr-6 text-[var(--text-sm)] font-medium text-[var(--color-text-secondary)] transition-colors duration-[var(--transition-fast)] hover:text-[var(--color-navy)]"
             >
               {LANGUAGE_OPTIONS.map((option) => (
@@ -139,7 +137,7 @@ export function Navbar() {
             onClick={handleSignIn}
             className="text-[var(--color-navy)]"
           >
-            Sign In
+            {t('nav.signIn')}
           </Button>
         </div>
 
@@ -168,8 +166,8 @@ export function Navbar() {
         className="border-t border-[var(--color-border)] bg-[var(--color-white)] lg:hidden"
       >
         <div className="mx-auto flex w-full max-w-[var(--layout-max-width)] flex-col gap-4 px-4 py-4 sm:px-6">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+          <nav aria-label={t('common.navigation')} className="flex flex-col gap-1">
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -195,17 +193,13 @@ export function Navbar() {
                   className="h-4 w-4 text-[var(--color-text-muted)]"
                   aria-hidden="true"
                 />
-                <span>Language</span>
+                <span>{t('language.label')}</span>
               </label>
               <select
                 id="mobile-language-select"
-                value={selectedLanguage}
-                onChange={(event) =>
-                  setSelectedLanguage(
-                    event.target.value as LanguageOption['code'],
-                  )
-                }
-                aria-label="Select language"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as Language)}
+                aria-label={t('language.label')}
                 className="h-10 cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-white)] px-3 text-[var(--text-sm)] font-medium text-[var(--color-text-primary)]"
               >
                 {LANGUAGE_OPTIONS.map((option) => (
@@ -222,7 +216,7 @@ export function Navbar() {
               fullWidth
               onClick={handleSignIn}
             >
-              Sign In
+              {t('nav.signIn')}
             </Button>
           </div>
         </div>

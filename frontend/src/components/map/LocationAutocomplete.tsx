@@ -6,6 +6,7 @@ import {
   searchLocations,
   type LocationSuggestion,
 } from '../../services/locationService'
+import { useI18n } from '../../i18n'
 
 export interface SelectedLocationValue {
   name: string
@@ -57,6 +58,7 @@ export function LocationAutocomplete({
   error,
   inputRef,
 }: LocationAutocompleteProps) {
+  const { t } = useI18n()
   const inputId = useId()
   const listboxId = `${inputId}-listbox`
   const containerRef = useRef<HTMLDivElement>(null)
@@ -187,7 +189,7 @@ export function LocationAutocomplete({
         {selectedLocation && (
           <span className="inline-flex items-center gap-1 text-[var(--text-xs)] font-medium text-[var(--color-success-text)]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Pinned</span>
+            <span>{t('common.verified')}</span>
           </span>
         )}
       </div>
@@ -241,7 +243,7 @@ export function LocationAutocomplete({
           {isLoading ? (
             <Loader2
               className="h-4 w-4 animate-spin text-[var(--color-accent-hover)]"
-              aria-label="Searching locations"
+              aria-label={t('common.search')}
             />
           ) : value ? (
             <button
@@ -253,7 +255,7 @@ export function LocationAutocomplete({
                 setSearchError(null)
                 setIsOpen(false)
               }}
-              aria-label={`Clear ${label}`}
+              aria-label={`${t('common.clear')} ${label}`}
               className="rounded p-0.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-navy)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -282,7 +284,7 @@ export function LocationAutocomplete({
 
           {!searchError && hasSearched && suggestions.length === 0 && (
             <div className="px-3 py-2.5 text-[var(--text-xs)] text-[var(--color-text-muted)]">
-              No matching places found. Try a landmark or area name.
+              {t('common.notAvailable')}: no matching places found.
             </div>
           )}
 

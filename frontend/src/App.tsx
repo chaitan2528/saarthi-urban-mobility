@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader } from './components/ui'
 import { AuthGuard } from './auth/AuthGuard'
 import { AuthProvider } from './auth/AuthContext'
+import { I18nProvider, useI18n } from './i18n'
 
 function SubpageShell() {
   return (
@@ -20,6 +21,7 @@ function SubpageShell() {
 }
 
 function NotFoundPage() {
+  const { t } = useI18n()
   return (
     <section aria-labelledby="not-found-heading" className="mx-auto max-w-xl py-8">
       <Card>
@@ -28,10 +30,10 @@ function NotFoundPage() {
             id="not-found-heading"
             className="text-[length:var(--text-2xl)] font-bold leading-[var(--leading-tight)] text-[var(--color-navy)]"
           >
-            Page Not Found
+            {t('notFound.title')}
           </h1>
           <CardDescription>
-            The page you requested does not exist.
+            {t('notFound.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -39,7 +41,7 @@ function NotFoundPage() {
             to="/"
             className="text-[length:var(--text-sm)] font-semibold text-[var(--color-accent-hover)] underline underline-offset-4 hover:text-[var(--color-navy)]"
           >
-            Back to Home
+            {t('common.backHome')}
           </Link>
         </CardContent>
       </Card>
@@ -50,8 +52,9 @@ function NotFoundPage() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+      <I18nProvider>
+        <AuthProvider>
+          <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />
             <Route element={<SubpageShell />}>
@@ -62,8 +65,9 @@ function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
-        </Routes>
-      </AuthProvider>
+          </Routes>
+        </AuthProvider>
+      </I18nProvider>
     </BrowserRouter>
   )
 }

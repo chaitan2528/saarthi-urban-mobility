@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../i18n'
 import { CheckCircle2, GitCompareArrows, MapPin } from 'lucide-react'
 
 interface StepItem {
@@ -33,6 +34,7 @@ const STEPS: StepItem[] = [
 ]
 
 export function HowItWorksSection() {
+  const { t } = useI18n()
   return (
     <section
       aria-labelledby="how-it-works-heading"
@@ -43,18 +45,17 @@ export function HowItWorksSection() {
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-8 md:flex-row md:items-end">
           <div>
             <p className="saarthi-label text-[var(--color-accent-hover)]">
-              Process
+              {t('home.process')}
             </p>
             <h2
               id="how-it-works-heading"
               className="mt-2 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]"
             >
-              How SAARTHI Works
+              {t('home.how')}
             </h2>
           </div>
           <p className="max-w-md text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)]">
-            Three straightforward steps designed to turn fragmented transit
-            details into clear, comparable choices.
+            {t('home.howDescription')}
           </p>
         </div>
 
@@ -84,10 +85,10 @@ export function HowItWorksSection() {
 
               <div className="flex flex-col gap-2">
                 <h3 className="font-[var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[var(--color-navy)]">
-                  {step.title}
+                  {t(`steps.${index}.0`, step.title)}
                 </h3>
                 <p className="text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)]">
-                  {step.description}
+                  {t(`steps.${index}.1`, step.description)}
                 </p>
               </div>
             </li>

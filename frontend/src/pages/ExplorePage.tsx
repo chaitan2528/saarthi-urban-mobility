@@ -61,6 +61,7 @@ import {
   mapGeolocationErrorCode,
   shouldTriggerLiveReroute,
 } from '../utils/mapUtils'
+import { useI18n } from '../i18n'
 
 function statusVariant(status: string): BadgeVariant {
   const s = status.toLowerCase()
@@ -88,6 +89,7 @@ function extractDestinationCoord(
 }
 
 export function ExplorePage() {
+  const { t } = useI18n()
   const [agencies, setAgencies] = useState<TransportAgency[]>([])
   const [routes, setRoutes] = useState<TransitRouteSummary[]>([])
   const [stops, setStops] = useState<TransitStop[]>([])
@@ -584,15 +586,14 @@ export function ExplorePage() {
               id="explore-map-heading"
               className="text-[var(--text-2xl)] font-bold leading-[var(--leading-tight)] text-[var(--color-navy)]"
             >
-              Interactive Mobility Map
+              {t('explore.title')}
             </h1>
             <Badge variant={isTracking ? 'success' : 'info'} size="sm" dot>
-              {isTracking ? 'LIVE TRACKING' : 'PREVIEW MODE'}
+              {isTracking ? 'LIVE' : 'PREVIEW'}
             </Badge>
           </div>
           <p className="mt-1 text-[var(--text-sm)] text-[var(--color-text-secondary)]">
-            Explore recorded stops, community reports, GPS navigation preview,
-            and OSRM road-driving estimates in Chhatrapati Sambhajinagar.
+            {t('explore.subtitle')}
           </p>
         </div>
 
@@ -605,7 +606,7 @@ export function ExplorePage() {
             isLoading={isLocating}
             leftIcon={<Crosshair className="h-4 w-4" aria-hidden="true" />}
           >
-            {isLocating ? 'Locating...' : 'Locate Me'}
+            {isLocating ? t('common.loading') : 'Locate Me'}
           </Button>
 
           {!isTracking ? (
@@ -666,7 +667,7 @@ export function ExplorePage() {
               onChange={(e) => setFollowUserLocation(e.target.checked)}
               className="h-3.5 w-3.5 rounded"
             />
-            <span>Follow my location</span>
+            <span>{t('explore.follow')}</span>
           </label>
         </div>
       )}
@@ -690,7 +691,7 @@ export function ExplorePage() {
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Some backend datasets could not be loaded:</p>
+            <p className="font-semibold">{t('explore.datasetError')}</p>
             <ul className="mt-1 list-disc pl-4">
               {dataErrors.map((err) => (
                 <li key={err}>{err}</li>
@@ -980,7 +981,7 @@ export function ExplorePage() {
                     onChange={(e) => setShowStops(e.target.checked)}
                     className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                   />
-                  <span>Public transport stops</span>
+                  <span>{t('explore.stops')}</span>
                 </span>
                 <Badge variant="default" size="sm">
                   {mappableStopsCount}
@@ -1001,7 +1002,7 @@ export function ExplorePage() {
                     disabled={routePolylines.length === 0}
                     className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                   />
-                  <span>Public transport routes</span>
+                  <span>{t('explore.routes')}</span>
                 </span>
                 <Badge variant="default" size="sm">
                   {routePolylines.length}
@@ -1021,7 +1022,7 @@ export function ExplorePage() {
                     onChange={(e) => setShowReports(e.target.checked)}
                     className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                   />
-                  <span>Community road reports</span>
+                  <span>{t('explore.reports')}</span>
                 </span>
                 <Badge variant="default" size="sm">
                   {mappableReportsCount}
@@ -1034,13 +1035,13 @@ export function ExplorePage() {
                     type="checkbox"
                     checked={false}
                     disabled
-                    aria-label="Traffic conditions unavailable"
+                    aria-label={t('explore.trafficUnavailable')}
                     className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                   />
-                  <span>Traffic conditions</span>
+                  <span>{t('explore.traffic')}</span>
                 </span>
                 <Badge variant="default" size="sm">
-                  Unavailable
+                  {t('common.unavailable')}
                 </Badge>
               </div>
               <p className="pl-6 text-[var(--text-xs)] text-[var(--color-text-muted)]">
@@ -1052,49 +1053,49 @@ export function ExplorePage() {
           <Card>
             <CardHeader className="pb-2">
               <h2 className="text-[var(--text-sm)] font-semibold text-[var(--color-navy)]">
-                Map Legend &amp; Provenance
+                  {t('explore.legend')}
               </h2>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-2 text-[var(--text-xs)] text-[var(--color-text-secondary)]">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full border-2 border-white bg-[#2563EB] shadow-xs" />
-                <span>Your GPS dot</span>
+                <span>{t('explore.gps')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-[#6D28D9]" />
-                <span>Destination pin</span>
+                <span>{t('explore.destinationPin')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-[#16A34A]" />
-                <span>Verified stop</span>
+                <span>{t('explore.verifiedStop')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-[#06B6D4]" />
-                <span>Estimated stop</span>
+                <span>{t('explore.estimatedStop')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-[#F59E0B]" />
-                <span>Unverified / Outdated</span>
+                <span>{t('explore.unverified')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-[#DC2626]" />
-                <span>Road issue report</span>
+                <span>{t('explore.roadIssue')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-0.5 w-4 border-t-2 border-dashed border-[#0891B2]" />
-                <span>OSRM road estimate</span>
+                <span>{t('explore.osrm')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-0.5 w-4 border-t-2 border-[#102A43]" />
-                <span>Verified transit geometry (when supplied)</span>
+                <span>{t('explore.verifiedGeometry')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-0.5 w-4 border-t-2 border-dotted border-[#D97706]" />
-                <span>Schematic stop chain (current feed)</span>
+                <span>{t('explore.schematic')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-0.5 w-4 border-t-2 border-dashed border-[#64748B]" />
-                <span>Straight-line preview</span>
+                <span>{t('explore.straight')}</span>
               </div>
             </CardContent>
           </Card>
@@ -1127,13 +1128,13 @@ export function ExplorePage() {
                       </Badge>
                     </div>
                     {selectedStop.locality && (
-                      <p>Locality: {selectedStop.locality}</p>
+                      <p>{t('explore.locality')}: {selectedStop.locality}</p>
                     )}
                     <p>
                       Wheelchair boarding:{' '}
                       {selectedStop.wheelchair_boarding_status}
                     </p>
-                    <p>Source: {selectedStop.data_quality.source.source_name}</p>
+                    <p>{t('common.source')}: {selectedStop.data_quality.source.source_name}</p>
                     {selectedStop.has_coordinates &&
                       selectedStop.latitude !== null &&
                       selectedStop.longitude !== null && (
@@ -1150,7 +1151,7 @@ export function ExplorePage() {
                             })
                           }}
                         >
-                          Set as Destination
+                          {t('quick.destination')}
                         </Button>
                       )}
                   </div>
@@ -1233,7 +1234,7 @@ export function ExplorePage() {
               Agencies loaded: {agencies.length} • Routes: {routes.length} •
               Stops: {stops.length} • Reports: {reports.length}
             </span>
-            <span>Map data © OpenStreetMap contributors</span>
+            <span>{t('explore.osm')}</span>
           </div>
         </div>
       </div>

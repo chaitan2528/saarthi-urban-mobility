@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Compass } from 'lucide-react'
 import { Button } from '../ui'
 import { CitySceneFallback } from './CitySceneFallback'
+import { useI18n } from '../../i18n'
 
 const CityMobilityScene = lazy(() => import('./CityMobilityScene'))
 
@@ -11,6 +12,7 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ onFocusPlanner }: HeroSectionProps) {
+  const { t } = useI18n()
   const [reducedMotion, setReducedMotion] = useState(false)
   const [isCompactViewport, setIsCompactViewport] = useState(false)
 
@@ -51,25 +53,23 @@ export function HeroSection({ onFocusPlanner }: HeroSectionProps) {
                 className="h-2 w-2 rounded-full bg-[var(--color-cyan)]"
                 aria-hidden="true"
               />
-              <span>Chhatrapati Sambhajinagar · Urban Mobility</span>
+              <span>{t('hero.eyebrow')}</span>
             </div>
 
             <h1
               id="hero-heading"
               className="font-[var(--font-display)] text-[length:var(--text-display)] font-bold leading-[var(--leading-display)] tracking-[var(--tracking-display)] text-[var(--color-navy)]"
             >
-              Your City.
+              {t('hero.titleCity')}
               <br />
-              Your Journey.{' '}
+              {t('hero.titleJourney')}{' '}
               <span className="text-[var(--color-accent-hover)]">
-                Simplified.
+                {t('hero.titleSimple')}
               </span>
             </h1>
 
             <p className="max-w-lg text-[length:var(--text-base)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] sm:text-[length:var(--text-lg)]">
-              Discover smarter, more accessible ways to move around Chhatrapati
-              Sambhajinagar—bringing multimodal connectivity, transparent cost
-              estimates, and commuter accessibility into one clear interface.
+              {t('hero.description')}
             </p>
 
             <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:items-center">
@@ -79,7 +79,7 @@ export function HeroSection({ onFocusPlanner }: HeroSectionProps) {
                 rightIcon={<ArrowRight className="h-4 w-4" />}
                 onClick={onFocusPlanner}
               >
-                Plan Journey
+                {t('hero.plan')}
               </Button>
 
               <Link
@@ -90,7 +90,7 @@ export function HeroSection({ onFocusPlanner }: HeroSectionProps) {
                   className="h-4 w-4 text-[var(--color-accent-hover)]"
                   aria-hidden="true"
                 />
-                <span>Explore City</span>
+                <span>{t('hero.explore')}</span>
               </Link>
             </div>
           </div>
@@ -105,8 +105,7 @@ export function HeroSection({ onFocusPlanner }: HeroSectionProps) {
             </Suspense>
 
             <p className="mt-2 text-center text-[length:var(--text-xs)] text-[var(--color-text-muted)]">
-              Illustrative 3D urban mobility concept — not live vehicle or route
-              data.
+              {t('hero.sceneNote')}
             </p>
           </div>
         </div>

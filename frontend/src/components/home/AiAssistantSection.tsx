@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { useI18n } from '../../i18n'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -39,6 +41,7 @@ function booleanLabel(value: boolean | null): string {
 }
 
 function AIResponsePanel({ response }: { response: AIPlanJourneyResponse }) {
+  const { t } = useI18n()
   const interpretation = response.interpretation
   const plan = response.journey_plan
   const isClarification = response.status === 'needs_clarification'
@@ -124,7 +127,7 @@ function AIResponsePanel({ response }: { response: AIPlanJourneyResponse }) {
         {plan && plan.journeys.length > 0 && (
           <div className="flex flex-col gap-2">
             <p className="text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-navy)]">
-              Backend journey options
+              {t('ai.backendOptions')}
             </p>
             {plan.journeys.map((journey) => (
               <div
@@ -152,15 +155,45 @@ function AIResponsePanel({ response }: { response: AIPlanJourneyResponse }) {
   )
 }
 
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>
+}
+
+interface SpeechRecognitionLike {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+
+function getSpeechRecognition(): (new () => SpeechRecognitionLike) | null {
+  if (typeof window === 'undefined') return null
+  const browserWindow = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike
+  }
+  return browserWindow.SpeechRecognition ?? browserWindow.webkitSpeechRecognition ?? null
+}
+
 export function AiAssistantSection() {
   const navigate = useNavigate()
   const { user, isLoading } = useAuth()
+  const { language, t } = useI18n()
   const [query, setQuery] = useState('')
   const [response, setResponse] = useState<AIPlanJourneyResponse | null>(null)
   const [aiStatus, setAIStatus] = useState<AIStatusResponse | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isListening, setIsListening] = useState(false)
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const [speechError, setSpeechError] = useState<string | null>(null)
+  const [lastSpoken, setLastSpoken] = useState('')
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -182,9 +215,8 @@ export function AiAssistantSection() {
     }
   }, [user])
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmedQuery = query.trim()
+  async function submitQuery(rawQuery: string) {
+    const trimmedQuery = rawQuery.trim()
     if (!trimmedQuery || isSubmitting) return
 
     setIsSubmitting(true)
@@ -194,8 +226,10 @@ export function AiAssistantSection() {
       const result = await planJourneyWithAI({
         query: trimmedQuery,
         include_explanation: true,
+        preferred_language: language,
       })
       setResponse(result)
+      speak(result.explanation?.summary ?? result.message)
     } catch (error: unknown) {
       setErrorMessage(
         error instanceof ApiClientError
@@ -204,6 +238,69 @@ export function AiAssistantSection() {
       )
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    await submitQuery(query)
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    setIsSpeaking(false)
+  }
+
+  function speak(text: string) {
+    if (!('speechSynthesis' in window) || !text.trim()) {
+      setSpeechError('Spoken responses are not supported by this browser.')
+      return
+    }
+    stopSpeaking()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN'
+    utterance.rate = 0.95
+    utterance.onstart = () => setIsSpeaking(true)
+    utterance.onend = () => setIsSpeaking(false)
+    utterance.onerror = () => setIsSpeaking(false)
+    setLastSpoken(text)
+    window.speechSynthesis.speak(utterance)
+  }
+
+  function startListening() {
+    const Recognition = getSpeechRecognition()
+    if (!Recognition) {
+      setSpeechError('Voice input is not supported by this browser. You can type your request instead.')
+      return
+    }
+    recognitionRef.current?.stop()
+    const recognition = new Recognition()
+    recognition.lang = language === 'mr' ? 'mr-IN' : language === 'hi' ? 'hi-IN' : 'en-IN'
+    recognition.interimResults = false
+    recognition.continuous = false
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? ''
+      setIsListening(false)
+      if (!transcript) {
+        setSpeechError('No speech was detected. Please try again or type your request.')
+        return
+      }
+      setQuery(transcript)
+      void submitQuery(transcript)
+    }
+    recognition.onerror = () => {
+      setIsListening(false)
+      setSpeechError('Microphone access or speech recognition failed. You can type your request instead.')
+    }
+    recognition.onend = () => setIsListening(false)
+    recognitionRef.current = recognition
+    setSpeechError(null)
+    setIsListening(true)
+    try {
+      recognition.start()
+    } catch {
+      setIsListening(false)
+      setSpeechError('The microphone could not be started. Please try again.')
     }
   }
 
@@ -224,10 +321,10 @@ export function AiAssistantSection() {
 
   function getAIErrorMessage(error: ApiClientError): string {
     if (error.status === 429) {
-      return 'The assistant is temporarily rate-limited. Please wait a moment and try again.'
+      return t('ai.rateLimited')
     }
     if (error.status === 503) {
-      return 'The Gemini assistant is temporarily unavailable. You can still use the standard Journey Planner.'
+      return t('ai.unavailable')
     }
     if (error.status === 502) {
       return 'The assistant received an invalid provider response. No route information was used from that response.'
@@ -239,10 +336,10 @@ export function AiAssistantSection() {
     return (
       <section aria-labelledby="ai-assistant-heading" data-reveal className="border-b border-[var(--color-brand-violet-border)] bg-[var(--color-brand-violet-bg)] py-14 sm:py-18 lg:py-20">
         <div className="saarthi-container">
-          <Badge variant="violet" icon={<Sparkles className="h-3.5 w-3.5" />}>Gemini-Powered Assistance</Badge>
-          <h2 id="ai-assistant-heading" className="mt-4 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]">Not sure how to get there? Just ask.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">Sign in to ask natural-language journey questions. Responses remain grounded in backend route data and clearly label estimates or unavailable information.</p>
-          {!isLoading && <Button type="button" variant="primary" size="md" className="mt-5" onClick={() => navigate('/sign-in', { state: { from: '/#ai-assistant-heading' } })}>Sign in to ask SAARTHI</Button>}
+          <Badge variant="violet" icon={<Sparkles className="h-3.5 w-3.5" />}>{t('ai.badge')}</Badge>
+          <h2 id="ai-assistant-heading" className="mt-4 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]">{t('ai.title')}</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">{t('ai.signIn')}</p>
+          {!isLoading && <Button type="button" variant="primary" size="md" className="mt-5" onClick={() => navigate('/sign-in', { state: { from: '/#ai-assistant-heading' } })}>{t('ai.signInButton')}</Button>}
         </div>
       </section>
     )
@@ -261,20 +358,18 @@ export function AiAssistantSection() {
               variant="violet"
               icon={<Sparkles className="h-3.5 w-3.5" />}
             >
-              Gemini-Powered Assistance · {statusLabel}
+              {t('ai.badge')} · {statusLabel}
             </Badge>
 
             <h2
               id="ai-assistant-heading"
               className="font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]"
             >
-              Not sure how to get there? Just ask.
+              {t('ai.title')}
             </h2>
 
             <p className="text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] sm:text-[length:var(--text-base)]">
-              Ask in natural language. Gemini interprets your intent, while
-              the existing backend journey service calculates the route and
-              labels estimates, verified records, and unavailable data.
+              {t('ai.description')}
             </p>
 
             <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)]">
@@ -291,13 +386,13 @@ export function AiAssistantSection() {
                 <span>Ask the commuter assistant</span>
               </div>
               <span className="text-[length:var(--text-xs)] text-[var(--color-text-muted)]">
-                Enter to send · Shift+Enter for a new line
+                {t('ai.hint')}
               </span>
             </div>
 
             <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
               <label htmlFor="ai-journey-query" className="sr-only">
-                Ask SAARTHI about a journey
+                {t('ai.askLabel')}
               </label>
               <textarea
                 id="ai-journey-query"
@@ -306,13 +401,24 @@ export function AiAssistantSection() {
                 onKeyDown={handleQueryKeyDown}
                 rows={3}
                 maxLength={1000}
-                placeholder="Help me plan a journey from MIT to the railway station."
+                placeholder={t('ai.placeholder')}
                 disabled={isSubmitting}
                 className="min-h-24 w-full resize-y rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-white)] px-3.5 py-3 text-[var(--text-sm)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--color-brand-violet)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-subtle)]"
               />
+              <div className="flex flex-wrap items-center gap-2" aria-label="Voice controls">
+                <Button type="button" variant="secondary" size="sm" onClick={isListening ? () => recognitionRef.current?.stop() : startListening} disabled={isSubmitting}>
+                  {isListening ? 'Stop listening' : 'Speak your request'}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={isSpeaking ? stopSpeaking : () => speak(lastSpoken)} disabled={!lastSpoken}>
+                  {isSpeaking ? 'Stop speaking' : 'Repeat response'}
+                </Button>
+                {isListening && <span role="status" className="text-xs text-[var(--color-brand-violet)]">Listening…</span>}
+                {isSpeaking && <span role="status" className="text-xs text-[var(--color-brand-violet)]">Speaking…</span>}
+              </div>
+              {speechError && <p role="alert" className="text-xs text-[var(--color-warning-text)]">{speechError}</p>}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-                  {query.length}/1000 characters · No Gemini credentials are stored in the browser.
+                  {query.length}/1000 characters · {t('ai.counter')}
                 </span>
                 <Button
                   type="submit"
@@ -322,7 +428,7 @@ export function AiAssistantSection() {
                   disabled={!query.trim()}
                   leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
                 >
-                  {isSubmitting ? 'Thinking...' : 'Ask SAARTHI'}
+                  {isSubmitting ? t('ai.thinking') : t('ai.ask')}
                 </Button>
               </div>
             </form>
@@ -338,7 +444,7 @@ export function AiAssistantSection() {
 
             <div className="mt-4 border-t border-[var(--color-border)] pt-3.5">
               <p className="text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-text-muted)]">
-                Try an example
+                {t('ai.examples')}
               </p>
             </div>
 
@@ -360,7 +466,7 @@ export function AiAssistantSection() {
                       </span>
                     </span>
                     <span className="text-[var(--text-xs)] font-semibold text-[var(--color-brand-violet)]">
-                      Use prompt
+                      {t('ai.use')}
                     </span>
                   </button>
                 </li>

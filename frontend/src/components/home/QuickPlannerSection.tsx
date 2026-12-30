@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { useI18n } from '../../i18n'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -14,10 +15,6 @@ import {
   LocationAutocomplete,
   type SelectedLocationValue,
 } from '../map/LocationAutocomplete'
-import {
-  ACCESSIBILITY_PREFERENCE_LABELS,
-  TRAVEL_PREFERENCE_LABELS,
-} from '../../types/journeyDraft'
 import type {
   AccessibilityPreference,
   JourneyDraftState,
@@ -48,6 +45,7 @@ export function QuickPlannerSection({
 }: QuickPlannerSectionProps) {
   const navigate = useNavigate()
   const { user, isLoading } = useAuth()
+  const { t } = useI18n()
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
   const [originLocation, setOriginLocation] =
@@ -86,9 +84,7 @@ export function QuickPlannerSection({
     const trimmedDestination = destination.trim()
 
     if (!trimmedOrigin || !trimmedDestination) {
-      setErrorMessage(
-        'Enter both a starting location and destination to plan your journey.',
-      )
+      setErrorMessage(t('quick.bothRequired'))
       return
     }
 
@@ -111,9 +107,9 @@ export function QuickPlannerSection({
       <section id="quick-planner" aria-labelledby="quick-planner-heading" className="relative z-10 -mt-10 scroll-mt-20 pb-10 sm:-mt-12 sm:pb-14">
         <div className="saarthi-container">
           <div className="rounded-[var(--radius-panel)] border border-[var(--color-border-strong)] bg-[var(--color-white)] p-5 shadow-[var(--shadow-lg)] sm:p-7">
-            <h2 id="quick-planner-heading" className="font-[var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[var(--color-navy)]">Journey Planner</h2>
-            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Sign in to search locations and plan a journey with verified backend data.</p>
-            {!isLoading && <Button type="button" variant="primary" size="md" className="mt-4" onClick={() => navigate('/sign-in', { state: { from: '/#quick-planner' } })}>Sign in to plan</Button>}
+            <h2 id="quick-planner-heading" className="font-[var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[var(--color-navy)]">{t('quick.title')}</h2>
+            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{t('quick.signIn')}</p>
+            {!isLoading && <Button type="button" variant="primary" size="md" className="mt-4" onClick={() => navigate('/sign-in', { state: { from: '/#quick-planner' } })}>{t('quick.signInButton')}</Button>}
           </div>
         </div>
       </section>
@@ -141,12 +137,12 @@ export function QuickPlannerSection({
                 id="quick-planner-heading"
                 className="font-[var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[var(--color-navy)]"
               >
-                Journey Planner
+                {t('quick.title')}
               </h2>
             </div>
 
             <span className="text-[length:var(--text-xs)] font-medium text-[var(--color-text-muted)]">
-              Location pins saved · Route results open in the planner
+              {t('quick.subtitle')}
             </span>
           </div>
 
@@ -155,8 +151,8 @@ export function QuickPlannerSection({
             <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[1fr_auto_1fr]">
               <LocationAutocomplete
                 inputRef={originInputRef}
-                label="Starting location"
-                placeholder="Search starting point or landmark (e.g. MIT, CIDCO)"
+                label={t('quick.starting')}
+                placeholder={t('quick.startPlaceholder')}
                 value={origin}
                 selectedLocation={originLocation}
                 onChangeText={(text) => {
@@ -182,8 +178,8 @@ export function QuickPlannerSection({
                   variant="secondary"
                   size="md"
                   onClick={handleSwap}
-                  aria-label="Swap starting location and destination"
-                  title="Swap starting location and destination"
+                  aria-label={t('quick.swap')}
+                  title={t('quick.swap')}
                   className="px-3"
                 >
                   <ArrowLeftRight
@@ -196,8 +192,8 @@ export function QuickPlannerSection({
               </div>
 
               <LocationAutocomplete
-                label="Destination"
-                placeholder="Search where you want to go (e.g. Railway Station)"
+                label={t('quick.destination')}
+                placeholder={t('quick.destinationPlaceholder')}
                 value={destination}
                 selectedLocation={destinationLocation}
                 onChangeText={(text) => {
@@ -237,7 +233,7 @@ export function QuickPlannerSection({
                   htmlFor="travel-preference-select"
                   className="text-[length:var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-text-muted)]"
                 >
-                  Travel preference
+                  {t('quick.travel')}
                 </label>
                 <select
                   id="travel-preference-select"
@@ -249,7 +245,7 @@ export function QuickPlannerSection({
                 >
                   {TRAVEL_PREFERENCES.map((pref) => (
                     <option key={pref} value={pref}>
-                      {TRAVEL_PREFERENCE_LABELS[pref]}
+                      {t(`preferences.${pref === 'fewest_transfers' ? 'fewest' : pref === 'most_accessible' ? 'accessible' : pref}`)}
                     </option>
                   ))}
                 </select>
@@ -258,7 +254,7 @@ export function QuickPlannerSection({
               {/* Accessibility Preferences */}
               <fieldset className="flex flex-col gap-1.5 lg:col-span-6">
                 <legend className="text-[length:var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-text-muted)]">
-                  Accessibility preference
+                  {t('quick.accessibility')}
                 </legend>
                 <div className="flex flex-wrap gap-2 pt-0.5">
                   {ACCESSIBILITY_OPTIONS.map((option) => {
@@ -276,7 +272,7 @@ export function QuickPlannerSection({
                             : 'border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-navy)] hover:bg-[var(--color-white)] hover:text-[var(--color-navy)]',
                         ].join(' ')}
                       >
-                        {ACCESSIBILITY_PREFERENCE_LABELS[option]}
+                        {t(`preferences.${option === 'step_free_preferred' ? 'stepFree' : option === 'reduced_walking' ? 'reducedWalking' : option === 'fewer_transfers' ? 'fewerTransfers' : 'seating'}`)}
                       </button>
                     )
                   })}
@@ -292,7 +288,7 @@ export function QuickPlannerSection({
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                   className="w-full lg:w-auto"
                 >
-                  Plan Journey
+                  {t('quick.plan')}
                 </Button>
               </div>
             </div>

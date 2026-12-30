@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '../ui'
+import { useI18n } from '../../i18n'
 
 export function CtaSection() {
   const navigate = useNavigate()
+  const { t } = useI18n()
 
   return (
     <section
@@ -15,17 +17,16 @@ export function CtaSection() {
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
           <div className="max-w-2xl">
             <p className="saarthi-label text-[var(--color-cyan)]">
-              Ready to plan
+              {t('home.ready')}
             </p>
             <h2
               id="cta-heading"
               className="mt-2 font-[var(--font-display)] text-[length:var(--text-page)] font-bold leading-[var(--leading-tight)] text-[var(--color-text-inverse)]"
             >
-              Make every journey a smarter journey.
+              {t('home.cta')}
             </h2>
             <p className="mt-3 text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-on-dark-muted)] sm:text-[length:var(--text-base)]">
-              Begin with your starting point, destination, and accessibility
-              preferences for Chhatrapati Sambhajinagar.
+              {t('home.ctaDescription')}
             </p>
           </div>
 
@@ -36,7 +37,7 @@ export function CtaSection() {
             onClick={() => navigate('/plan')}
             className="shrink-0"
           >
-            Plan Your Journey
+            {t('home.planYour')}
           </Button>
         </div>
       </div>

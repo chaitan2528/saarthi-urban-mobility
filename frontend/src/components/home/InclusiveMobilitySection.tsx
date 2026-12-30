@@ -7,6 +7,7 @@ import {
   Info,
   Signpost,
 } from 'lucide-react'
+import { useI18n } from '../../i18n'
 
 interface PersonaItem {
   id: string
@@ -68,6 +69,7 @@ const PERSONAS: PersonaItem[] = [
 ]
 
 export function InclusiveMobilitySection() {
+  const { t } = useI18n()
   const [activeIndex, setActiveIndex] = useState(0)
   const activePersona = PERSONAS[activeIndex] ?? PERSONAS[0]
 
@@ -90,17 +92,16 @@ export function InclusiveMobilitySection() {
       <div className="saarthi-container">
         <div className="max-w-2xl">
           <p className="saarthi-label text-[var(--color-accent-hover)]">
-            Inclusive Mobility
+            {t('home.inclusive')}
           </p>
           <h2
             id="inclusive-heading"
             className="mt-2 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]"
           >
-            Built for Every Commuter
+            {t('home.built')}
           </h2>
           <p className="mt-3 text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] sm:text-[length:var(--text-base)]">
-            Explore how SAARTHI adapts journey preferences for different
-            mobility needs without hiding missing data.
+            {t('home.inclusiveDescription')}
           </p>
         </div>
 
@@ -109,7 +110,7 @@ export function InclusiveMobilitySection() {
           {/* Left: Interactive Tablist */}
           <div
             role="tablist"
-            aria-label="Commuter groups"
+            aria-label={t('home.built')}
             className="flex flex-col divide-y divide-[var(--color-border)] border-b border-t border-[var(--color-border)] lg:col-span-5"
           >
             {PERSONAS.map((persona, index) => {
@@ -172,7 +173,7 @@ export function InclusiveMobilitySection() {
             >
               <div className="flex items-center gap-2.5 text-[length:var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-accent-hover)]">
                 <span aria-hidden="true">{activePersona.icon}</span>
-                <span>Commuter Focus</span>
+                <span>{t('home.commuterFocus')}</span>
               </div>
 
               <h3 className="mt-2 font-[var(--font-display)] text-[length:var(--text-xl)] font-bold text-[var(--color-navy)]">
@@ -206,11 +207,9 @@ export function InclusiveMobilitySection() {
               />
               <p className="text-[length:var(--text-xs)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)]">
                 <strong className="font-semibold text-[var(--color-navy)]">
-                  Data honesty commitment:
+                  {t('home.honesty')}
                 </strong>{' '}
-                Wheelchair accessibility and live service availability are never
-                assumed. Unverified stops or missing feeds are labelled
-                explicitly as unverified or unavailable.
+                {t('home.honestyText')}
               </p>
             </div>
           </div>

@@ -16,6 +16,7 @@ import type { JourneyOption } from '../../services/journeyService'
 import type { PublicReport } from '../../services/reportService'
 import type { TransitStop } from '../../services/transportService'
 import { geoJsonToLatLngs } from '../../utils/mapUtils'
+import { useI18n } from '../../i18n'
 
 const SAMBHAJINAGAR_CENTER: [number, number] = [19.8762, 75.3433]
 
@@ -200,6 +201,7 @@ export function MobilityMap({
   onSelectReport,
   className = '',
 }: MobilityMapProps) {
+  const { t } = useI18n()
   const [tileError, setTileError] = useState(false)
 
   const mappableStops = useMemo(
@@ -329,10 +331,10 @@ export function MobilityMap({
                     <p className="font-semibold text-[#102A43]">{route.label}</p>
                     <p className="mt-0.5 text-[#475569]">
                       {isVerifiedTransit
-                        ? 'Verified stop-sequence connection'
-                        : 'Schematic stop-sequence connection — stop coordinates are connected for orientation only; this is not verified road or bus geometry.'}
+                        ? `${t('common.verified')} stop-sequence connection`
+                        : `Schematic stop-sequence connection — stop coordinates are connected for orientation only; this is not verified road or bus geometry.`}
                     </p>
-                    <p className="text-[#64748B]">Status: {route.dataStatus}</p>
+                    <p className="text-[#64748B]">{t('common.source')}: {route.dataStatus}</p>
                   </div>
                 </Popup>
               </Polyline>
@@ -355,7 +357,7 @@ export function MobilityMap({
             <Popup>
               <div className="text-xs">
                 <p className="font-semibold text-[#102A43]">
-                  {activeJourney?.label ?? 'OSRM road-driving estimate'}
+                  {activeJourney?.label ?? t('explore.osrm')}
                 </p>
                 <p className="mt-0.5 text-[#475569]">
                   OSRM road-driving estimate ({activeJourney?.distance_km.toFixed(2)} km,{' '}
@@ -380,7 +382,7 @@ export function MobilityMap({
             <Popup>
               <div className="text-xs">
                 <p className="font-semibold text-[#102A43]">
-                  Schematic straight-line connection
+                  {t('explore.straight')}
                 </p>
                 <p className="mt-0.5 text-[#475569]">
                   Not a navigable road route. Click Route Preview to request backend OSRM road routing.
@@ -395,12 +397,12 @@ export function MobilityMap({
             <Popup>
               <div className="text-xs">
                 <p className="font-semibold text-[#102A43]">
-                  {originPin?.name || 'Selected Origin'}
+                  {originPin?.name || t('planner.origin')}
                 </p>
                 <p className="mt-0.5 text-[#475569]">
                   {originCoord[0].toFixed(5)}, {originCoord[1].toFixed(5)}
                 </p>
-                <p className="mt-0.5 text-[#64748B]">Origin pin</p>
+                <p className="mt-0.5 text-[#64748B]">{t('planner.origin')}</p>
               </div>
             </Popup>
           </Marker>
@@ -411,12 +413,12 @@ export function MobilityMap({
             <Popup>
               <div className="text-xs">
                 <p className="font-semibold text-[#102A43]">
-                  {destinationPin?.name || 'Selected Destination'}
+                  {destinationPin?.name || t('planner.destination')}
                 </p>
                 <p className="mt-0.5 text-[#475569]">
                   {destinationCoord[0].toFixed(5)}, {destinationCoord[1].toFixed(5)}
                 </p>
-                <p className="mt-0.5 text-[#64748B]">Destination pin</p>
+                <p className="mt-0.5 text-[#64748B]">{t('explore.destinationPin')}</p>
               </div>
             </Popup>
           </Marker>
@@ -441,7 +443,7 @@ export function MobilityMap({
             <Marker position={[userLocation.lat, userLocation.lon]} icon={gpsIcon}>
               <Popup>
                 <div className="text-xs">
-                  <p className="font-semibold text-[#102A43]">Your GPS Location</p>
+                  <p className="font-semibold text-[#102A43]">{t('explore.gps')}</p>
                   <p className="text-[#475569]">
                     {userLocation.lat.toFixed(5)}, {userLocation.lon.toFixed(5)}
                   </p>

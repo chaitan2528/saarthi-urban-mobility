@@ -34,11 +34,8 @@ import type {
   JourneyPlanRequest,
   JourneyPlanResponse,
 } from '../services/journeyService'
-import {
-  TRAVEL_PREFERENCE_LABELS,
-  type JourneyDraftState,
-  type TravelPreference,
-} from '../types/journeyDraft'
+import type { JourneyDraftState, TravelPreference } from '../types/journeyDraft'
+import { useI18n } from '../i18n'
 
 const TRAVEL_PREF_OPTIONS: TravelPreference[] = [
   'balanced',
@@ -67,6 +64,7 @@ function formatModeLabel(mode: string): string {
 }
 
 export function PlannerPage() {
+  const { t } = useI18n()
   const location = useLocation()
   const draft = (location.state as JourneyDraftState | null) ?? null
   const initialRequest = mapDraftToJourneyRequest(draft ?? {})
@@ -127,12 +125,12 @@ export function PlannerPage() {
           setErrorWarnings(payload.warnings)
         }
       } else {
-        setErrorMessage('Unexpected error while requesting journey options.')
+        setErrorMessage(t('planner.unexpected'))
       }
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (
@@ -214,7 +212,7 @@ export function PlannerPage() {
             <div className="flex flex-wrap items-center gap-2">
               {isRecommended && (
                 <Badge variant="violet" size="sm">
-                  Recommended for preference
+                  {t('common.verified')}
                 </Badge>
               )}
               <Badge
@@ -231,7 +229,7 @@ export function PlannerPage() {
               )}
             </div>
             <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-              Source: {option.source}
+              {t('common.source')}: {option.source}
             </span>
           </div>
           <h2 className="mt-2 text-[var(--text-lg)] font-semibold text-[var(--color-navy)]">
@@ -243,7 +241,7 @@ export function PlannerPage() {
           <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:grid-cols-4">
             <div>
               <p className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-                Est. Duration
+                {t('common.estimated')} duration
               </p>
               <p className="mt-0.5 flex items-center gap-1 font-semibold tabular-nums text-[var(--color-navy)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--color-accent-hover)]" aria-hidden="true" />
@@ -263,23 +261,23 @@ export function PlannerPage() {
 
             <div>
               <p className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-                Est. Fare
+                {t('common.estimated')} fare
               </p>
               <p className="mt-0.5 text-[var(--text-xs)] font-medium text-[var(--color-text-secondary)]">
                 {option.estimated_cost
                   ? JSON.stringify(option.estimated_cost)
-                  : 'Unavailable'}
+                  : t('common.unavailable')}
               </p>
             </div>
 
             <div>
               <p className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-                Walking Distance
+                Walking distance
               </p>
               <p className="mt-0.5 text-[var(--text-xs)] font-medium tabular-nums text-[var(--color-text-secondary)]">
                 {option.walking_distance_m !== null
                   ? `${Math.round(option.walking_distance_m)} m`
-                  : 'Unavailable'}
+                  : t('common.unavailable')}
               </p>
             </div>
           </div>
@@ -298,7 +296,7 @@ export function PlannerPage() {
           <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3 text-[var(--text-xs)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[var(--color-navy)]">
-                Accessibility Assessment
+                Accessibility assessment
               </span>
               <Badge
                 variant={getStatusBadgeVariant(
@@ -362,19 +360,16 @@ export function PlannerPage() {
       <Card>
         <CardHeader>
           <Badge variant="info" dot className="mb-2 w-fit">
-            OSRM Road Estimates &amp; Accessibility Check
+            OSRM road estimates &amp; accessibility check
           </Badge>
           <h1
             id="planner-heading"
             className="text-[var(--text-2xl)] font-bold leading-[var(--leading-tight)] text-[var(--color-navy)]"
           >
-            Plan Journey
+            {t('planner.title')}
           </h1>
           <CardDescription>
-            Enter an origin and destination in Chhatrapati Sambhajinagar to
-            query backend road-distance estimates and recorded accessibility
-            status. Public bus schedules and verified fares are not yet
-            onboarded.
+            {t('planner.subtitle')}
           </CardDescription>
         </CardHeader>
 
@@ -382,8 +377,8 @@ export function PlannerPage() {
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr] md:items-end">
               <LocationAutocomplete
-                label="Starting location"
-                placeholder="e.g. MIT Chhatrapati Sambhajinagar"
+                label={t('planner.origin')}
+                placeholder={t('planner.originPlaceholder')}
                 value={origin}
                 selectedLocation={originLocation}
                 onChangeText={(text) => {
@@ -409,16 +404,16 @@ export function PlannerPage() {
                   variant="secondary"
                   size="md"
                   onClick={handleSwap}
-                  aria-label="Swap starting location and destination"
+                  aria-label={t('planner.swap')}
                   leftIcon={<ArrowUpDown className="h-4 w-4" aria-hidden="true" />}
                 >
-                  <span className="md:sr-only">Swap</span>
+                  <span className="md:sr-only">{t('planner.swap')}</span>
                 </Button>
               </div>
 
               <LocationAutocomplete
-                label="Destination"
-                placeholder="e.g. Chhatrapati Sambhajinagar Railway Station"
+                label={t('planner.destination')}
+                placeholder={t('planner.destinationPlaceholder')}
                 value={destination}
                 selectedLocation={destinationLocation}
                 onChangeText={(text) => {
@@ -445,7 +440,7 @@ export function PlannerPage() {
                   htmlFor="travel-preference"
                   className="mb-1.5 block text-[var(--text-sm)] font-medium text-[var(--color-navy)]"
                 >
-                  Travel preference
+                  {t('quick.travel')}
                 </label>
                 <select
                   id="travel-preference"
@@ -457,7 +452,7 @@ export function PlannerPage() {
                 >
                   {TRAVEL_PREF_OPTIONS.map((pref) => (
                     <option key={pref} value={pref}>
-                      {TRAVEL_PREFERENCE_LABELS[pref]}
+                      {t(`preferences.${pref === 'fewest_transfers' ? 'fewest' : pref === 'most_accessible' ? 'accessible' : pref}`)}
                     </option>
                   ))}
                 </select>
@@ -465,7 +460,7 @@ export function PlannerPage() {
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1.5 text-[var(--text-sm)] font-medium text-[var(--color-navy)]">
-                  Accessibility requirements
+                  {t('quick.accessibility')}
                 </legend>
                 <div className="flex flex-wrap gap-4 pt-1 text-[var(--text-sm)] text-[var(--color-text-secondary)]">
                   <label className="inline-flex items-center gap-2">
@@ -475,7 +470,7 @@ export function PlannerPage() {
                       onChange={(e) => setWheelchair(e.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                     />
-                    <span>Wheelchair</span>
+                    <span>{t('preferences.wheelchair')}</span>
                   </label>
                   <label className="inline-flex items-center gap-2">
                     <input
@@ -484,7 +479,7 @@ export function PlannerPage() {
                       onChange={(e) => setAvoidStairs(e.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                     />
-                    <span>Avoid stairs</span>
+                    <span>{t('preferences.avoidStairs')}</span>
                   </label>
                   <label className="inline-flex items-center gap-2">
                     <input
@@ -493,7 +488,7 @@ export function PlannerPage() {
                       onChange={(e) => setMinimizeWalking(e.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border-strong)]"
                     />
-                    <span>Minimize walking</span>
+                    <span>{t('preferences.minimizeWalking')}</span>
                   </label>
                 </div>
               </fieldset>
@@ -514,11 +509,11 @@ export function PlannerPage() {
                 className="inline-flex items-center gap-1.5 text-[var(--text-sm)] font-semibold text-[var(--color-accent-hover)] transition-colors duration-[var(--transition-fast)] hover:text-[var(--color-navy)]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Back to Home</span>
+                <span>{t('planner.back')}</span>
               </Link>
 
               <Button type="submit" variant="primary" size="md" isLoading={isLoading}>
-                {isLoading ? 'Calculating...' : 'Plan Journey'}
+                {isLoading ? t('planner.planning') : t('planner.plan')}
               </Button>
             </div>
           </form>

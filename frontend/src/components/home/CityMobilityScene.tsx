@@ -2,6 +2,7 @@ import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useI18n } from '../../i18n'
 import { CitySceneFallback } from './CitySceneFallback'
 import { createCityTextures } from './scene/cityMaterials'
 import { CityArchitecture } from './scene/CityArchitecture'
@@ -137,6 +138,7 @@ export default function CityMobilityScene({
   reducedMotion,
   isCompactViewport,
 }: CityMobilitySceneProps) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const [webglSupported] = useState(() => supportsWebGL())
   const [isVisible, setIsVisible] = useState(true)
@@ -213,21 +215,21 @@ export default function CityMobilityScene({
             className="h-0.5 w-3.5 rounded bg-[var(--color-navy)]"
             aria-hidden="true"
           />
-          Transit corridor
+          {t('hero.sceneTransit')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
             className="h-0 w-3.5 border-t-2 border-dashed border-[var(--color-cyan)]"
             aria-hidden="true"
           />
-          Multimodal feeder
+          {t('hero.sceneFeeder')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
             className="h-0.5 w-3.5 rounded bg-[var(--color-brand-violet)]"
             aria-hidden="true"
           />
-          Inclusive link
+          {t('hero.sceneInclusive')}
         </span>
       </div>
     </div>
