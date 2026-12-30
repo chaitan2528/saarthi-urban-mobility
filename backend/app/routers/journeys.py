@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db, get_settings
+from app.dependencies import AuthContext, current_auth_dependency
 from app.schemas import (
     JourneyPlanRequest,
     JourneyPlanResponse,
@@ -23,6 +24,7 @@ async def create_journey_plan(
     payload: JourneyPlanRequest,
     response: Response,
     db: Session = Depends(get_db),
+    _: AuthContext = Depends(current_auth_dependency),
 ) -> JourneyPlanResponse:
     """Validate locations, query OSRM road estimates, evaluate accessibility, and compare options."""
     result, status_code = await plan_journey(payload, db)

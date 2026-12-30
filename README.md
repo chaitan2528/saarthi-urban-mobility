@@ -1,4 +1,145 @@
-# saarthi-urban-mobility
+PROJECT: SAARTHI — Smart AI-Assisted Route, Transit & Human-centric Intelligence.
+
+PHASE: 6.4 — Public Transport Data Management APIs.
+
+OBJECTIVE:
+
+Build read-only public APIs and protected administrative management APIs for the existing public transport database.
+
+EXISTING INFRASTRUCTURE:
+
+- FastAPI
+- PostgreSQL 17
+- SQLAlchemy
+- Pydantic v2
+- Seven transport database models.
+- Migration 0004 applied.
+- Phase 6.3 CSV ingestion and validation tooling.
+- Existing admin-token protection.
+
+TASK 1 — INSPECT EXISTING CODE
+
+Inspect existing transport models, schemas, routers, ingestion service and tests.
+
+Reuse existing architecture. Do not duplicate functionality.
+
+TASK 2 — PUBLIC READ APIs
+
+Implement:
+
+GET /api/v1/transport/agencies
+
+GET /api/v1/transport/routes
+
+GET /api/v1/transport/routes/{route_id}
+
+GET /api/v1/transport/routes/{route_id}/stops
+
+GET /api/v1/transport/stops
+
+GET /api/v1/transport/stops/{stop_id}
+
+GET /api/v1/transport/stops/nearby
+
+GET /api/v1/transport/routes/{route_id}/schedules
+
+GET /api/v1/transport/routes/{route_id}/fares
+
+TASK 3 — SEARCH AND FILTERING
+
+Support suitable query parameters:
+
+- Route number.
+- Route name.
+- Agency.
+- Transport mode.
+- Data verification status.
+- Stop name.
+- Geographic radius.
+- Pagination.
+
+Nearby-stop search must use actual stored coordinates.
+
+Do not invent coordinates for records with missing location information.
+
+TASK 4 — DATA QUALITY TRANSPARENCY
+
+Public responses must communicate:
+
+- Verification status.
+- Source.
+- Last verified date.
+- Whether information is estimated.
+- Whether information is outdated.
+- Whether information is unavailable.
+
+Never expose unavailable data as confirmed information.
+
+TASK 5 — ADMIN MANAGEMENT
+
+Create protected endpoints for authorized administrators to:
+
+- Create transport agencies.
+- Register transport data sources.
+- Create and update routes.
+- Create and update stops.
+- Manage route-stop sequences.
+- Manage schedules.
+- Manage fare records.
+
+Prevent unauthorized modification.
+
+Do not silently overwrite existing transport information.
+
+TASK 6 — PERFORMANCE
+
+Implement:
+- Database pagination.
+- Efficient relationship loading.
+- Appropriate query filtering.
+- Avoid N+1 query problems.
+- Appropriate response models.
+
+TASK 7 — TESTING
+
+Test:
+- All public endpoints.
+- Missing records.
+- Invalid UUIDs.
+- Search and filtering.
+- Pagination.
+- Nearby-stop calculations.
+- Missing coordinates.
+- Data provenance.
+- Verification status.
+- Unauthorized administrative access.
+- Duplicate prevention.
+
+Include PostgreSQL integration tests where practical.
+
+TASK 8 — DOCUMENTATION
+
+Create:
+
+backend/docs/transport_data_api.md
+
+Document endpoints, query parameters, response formats, permissions and data-quality behaviour.
+
+TASK 9 — VALIDATION
+
+Run the complete test suite.
+
+Run compilation checks.
+
+Confirm all previous functionality remains intact.
+
+Do not modify frontend files.
+Do not modify .env.
+Do not invent transport data.
+Do not insert fake seed records.
+Do not commit or push to GitHub.
+
+First provide an implementation plan, then implement and report results.# saarthi-urban-mobility
 
 AI-powered Inclusive Urban Mobility & Multimodal Journey Planning Platform for Chhatrapati Sambhajinagar.
 

@@ -1,7 +1,22 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpRight, MessageSquareText, Sparkles } from 'lucide-react'
-import { Badge } from '../ui'
-import type { JourneyDraftState } from '../../types/journeyDraft'
+import { useAuth } from '../../auth/AuthContext'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  MessageSquareText,
+  Send,
+  Sparkles,
+} from 'lucide-react'
+import { ApiClientError } from '../../services/apiClient'
+import {
+  fetchAIStatus,
+  planJourneyWithAI,
+  type AIPlanJourneyResponse,
+  type AIStatusResponse,
+} from '../../services/aiService'
+import { Badge, Button, Card, CardContent } from '../ui'
 
 const EXAMPLE_QUERIES = [
   'Find an affordable journey to the railway station.',
@@ -9,12 +24,228 @@ const EXAMPLE_QUERIES = [
   'Help me understand my travel options.',
 ]
 
+function verificationLabel(status: string): string {
+  const normalized = status.toLowerCase()
+  if (normalized === 'verified') return 'Verified'
+  if (normalized === 'estimated') return 'Estimated'
+  if (normalized === 'unavailable') return 'Unavailable'
+  return status
+}
+
+function booleanLabel(value: boolean | null): string {
+  if (value === true) return 'Yes'
+  if (value === false) return 'No'
+  return 'Unknown / unavailable'
+}
+
+function AIResponsePanel({ response }: { response: AIPlanJourneyResponse }) {
+  const interpretation = response.interpretation
+  const plan = response.journey_plan
+  const isClarification = response.status === 'needs_clarification'
+  const isRoutingError = response.status === 'routing_error'
+
+  return (
+    <Card
+      role="status"
+      className="mt-4 border-[var(--color-brand-violet-border)] bg-[var(--color-brand-violet-bg)] shadow-none"
+    >
+      <CardContent className="mt-0 flex flex-col gap-3 p-4">
+        <div className="flex items-start gap-2">
+          {isRoutingError ? (
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warning-text)]"
+              aria-hidden="true"
+            />
+          ) : isClarification ? (
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-info-text)]"
+              aria-hidden="true"
+            />
+          ) : (
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-success-text)]"
+              aria-hidden="true"
+            />
+          )}
+          <div>
+            <p className="text-[var(--text-sm)] font-semibold text-[var(--color-navy)]">
+              {response.message}
+            </p>
+            {isClarification && (
+              <p className="mt-1 text-[var(--text-xs)] text-[var(--color-text-secondary)]">
+                {interpretation.clarification_question ??
+                  'Please provide a starting location and destination.'}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {(interpretation.origin || interpretation.destination) && (
+          <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-md)] border border-[var(--color-brand-violet-border)] bg-[var(--color-white)] p-3 text-[var(--text-xs)] sm:grid-cols-2">
+            <p>
+              <span className="font-semibold text-[var(--color-navy)]">From:</span>{' '}
+              {interpretation.origin ?? 'Missing'}
+            </p>
+            <p>
+              <span className="font-semibold text-[var(--color-navy)]">To:</span>{' '}
+              {interpretation.destination ?? 'Missing'}
+            </p>
+          </div>
+        )}
+
+        {response.explanation && (
+          <div className="flex flex-col gap-2 text-[var(--text-xs)] text-[var(--color-text-secondary)]">
+            <p>{response.explanation.summary}</p>
+            {response.explanation.highlights.length > 0 && (
+              <ul className="list-disc space-y-1 pl-4">
+                {response.explanation.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
+              </ul>
+            )}
+            {response.explanation.caveats.length > 0 && (
+              <div className="rounded-[var(--radius-sm)] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] p-2 text-[var(--color-warning-text)]">
+                <p className="font-semibold">Data notes</p>
+                <ul className="mt-1 list-disc space-y-1 pl-4">
+                  {response.explanation.caveats.map((caveat) => (
+                    <li key={caveat}>{caveat}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="text-[11px] text-[var(--color-text-muted)]">
+              Explanation source: {response.explanation.explanation_source === 'gemini'
+                ? 'Gemini, grounded in backend results'
+                : 'Deterministic backend fallback'}
+            </p>
+          </div>
+        )}
+
+        {plan && plan.journeys.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-navy)]">
+              Backend journey options
+            </p>
+            {plan.journeys.map((journey) => (
+              <div
+                key={journey.journey_id}
+                className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-white)] p-3 text-[var(--text-xs)]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-[var(--color-navy)]">{journey.label}</p>
+                  <span className="rounded-[var(--radius-sm)] bg-[var(--color-neutral-bg)] px-2 py-1 font-medium text-[var(--color-neutral-text)]">
+                    {verificationLabel(journey.data_verification_status)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[var(--color-text-secondary)]">
+                  {journey.distance_km.toFixed(2)} km · {journey.estimated_duration_min.toFixed(1)} min · Source: {journey.source}
+                </p>
+                <p className="mt-1 text-[var(--color-text-muted)]">
+                  Wheelchair access: {booleanLabel(journey.accessibility.wheelchair_accessible)} · Step-free: {booleanLabel(journey.accessibility.step_free_access)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export function AiAssistantSection() {
   const navigate = useNavigate()
+  const { user, isLoading } = useAuth()
+  const [query, setQuery] = useState('')
+  const [response, setResponse] = useState<AIPlanJourneyResponse | null>(null)
+  const [aiStatus, setAIStatus] = useState<AIStatusResponse | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  function handleSelectQuery(query: string) {
-    const draft: JourneyDraftState = { assistantPrompt: query }
-    navigate('/plan', { state: draft })
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    fetchAIStatus()
+      .then((status) => {
+        if (active) setAIStatus(status)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setStatusError(
+          error instanceof ApiClientError
+            ? error.detail
+            : 'AI assistant status is unavailable.',
+        )
+      })
+    return () => {
+      active = false
+    }
+  }, [user])
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmedQuery = query.trim()
+    if (!trimmedQuery || isSubmitting) return
+
+    setIsSubmitting(true)
+    setErrorMessage(null)
+    setResponse(null)
+    try {
+      const result = await planJourneyWithAI({
+        query: trimmedQuery,
+        include_explanation: true,
+      })
+      setResponse(result)
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiClientError
+          ? getAIErrorMessage(error)
+          : 'The assistant could not process that request. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  function handleQueryKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+    }
+  }
+
+  function handleExample(queryExample: string) {
+    setQuery(queryExample)
+    setResponse(null)
+    setErrorMessage(null)
+  }
+
+  const statusLabel = aiStatus?.status === 'configured' ? 'READY' : 'BACKEND AI'
+
+  function getAIErrorMessage(error: ApiClientError): string {
+    if (error.status === 429) {
+      return 'The assistant is temporarily rate-limited. Please wait a moment and try again.'
+    }
+    if (error.status === 503) {
+      return 'The Gemini assistant is temporarily unavailable. You can still use the standard Journey Planner.'
+    }
+    if (error.status === 502) {
+      return 'The assistant received an invalid provider response. No route information was used from that response.'
+    }
+    return error.detail
+  }
+
+  if (isLoading || !user) {
+    return (
+      <section aria-labelledby="ai-assistant-heading" data-reveal className="border-b border-[var(--color-brand-violet-border)] bg-[var(--color-brand-violet-bg)] py-14 sm:py-18 lg:py-20">
+        <div className="saarthi-container">
+          <Badge variant="violet" icon={<Sparkles className="h-3.5 w-3.5" />}>Gemini-Powered Assistance</Badge>
+          <h2 id="ai-assistant-heading" className="mt-4 font-[var(--font-display)] text-[length:var(--text-section)] font-bold text-[var(--color-navy)]">Not sure how to get there? Just ask.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)]">Sign in to ask natural-language journey questions. Responses remain grounded in backend route data and clearly label estimates or unavailable information.</p>
+          {!isLoading && <Button type="button" variant="primary" size="md" className="mt-5" onClick={() => navigate('/sign-in', { state: { from: '/#ai-assistant-heading' } })}>Sign in to ask SAARTHI</Button>}
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -30,7 +261,7 @@ export function AiAssistantSection() {
               variant="violet"
               icon={<Sparkles className="h-3.5 w-3.5" />}
             >
-              Gemini-Powered Assistance · Planned
+              Gemini-Powered Assistance · {statusLabel}
             </Badge>
 
             <h2
@@ -41,15 +272,15 @@ export function AiAssistantSection() {
             </h2>
 
             <p className="text-[length:var(--text-sm)] leading-[var(--leading-relaxed)] text-[var(--color-text-secondary)] sm:text-[length:var(--text-base)]">
-              Once connected, Google Gemini on the backend will translate
-              natural-language questions into structured planner filters and
-              explain calculated journeys—never inventing routes, fares, or
-              schedules.
+              Ask in natural language. Gemini interprets your intent, while
+              the existing backend journey service calculates the route and
+              labels estimates, verified records, and unavailable data.
             </p>
 
             <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)]">
-              Clicking an example opens the planner placeholder with your draft
-              question. No AI API calls are active yet.
+              {statusError ??
+                aiStatus?.message ??
+                'Your request is sent to the backend only when you submit it.'}
             </p>
           </div>
 
@@ -57,19 +288,67 @@ export function AiAssistantSection() {
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3.5">
               <div className="flex items-center gap-2 text-[length:var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-brand-violet)]">
                 <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-                <span>Example commuter prompts</span>
+                <span>Ask the commuter assistant</span>
               </div>
               <span className="text-[length:var(--text-xs)] text-[var(--color-text-muted)]">
-                Click to pre-fill planner
+                Enter to send · Shift+Enter for a new line
               </span>
             </div>
 
-            <ul className="mt-2 divide-y divide-[var(--color-border)]">
+            <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+              <label htmlFor="ai-journey-query" className="sr-only">
+                Ask SAARTHI about a journey
+              </label>
+              <textarea
+                id="ai-journey-query"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={handleQueryKeyDown}
+                rows={3}
+                maxLength={1000}
+                placeholder="Help me plan a journey from MIT to the railway station."
+                disabled={isSubmitting}
+                className="min-h-24 w-full resize-y rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-white)] px-3.5 py-3 text-[var(--text-sm)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--color-brand-violet)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-subtle)]"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
+                  {query.length}/1000 characters · No Gemini credentials are stored in the browser.
+                </span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={isSubmitting}
+                  disabled={!query.trim()}
+                  leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {isSubmitting ? 'Thinking...' : 'Ask SAARTHI'}
+                </Button>
+              </div>
+            </form>
+
+            {errorMessage && (
+              <div role="alert" className="mt-4 flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-bg)] p-3 text-[var(--text-xs)] text-[var(--color-error-text)]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {response && <AIResponsePanel response={response} />}
+
+            <div className="mt-4 border-t border-[var(--color-border)] pt-3.5">
+              <p className="text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-text-muted)]">
+                Try an example
+              </p>
+            </div>
+
+            <ul className="mt-1 divide-y divide-[var(--color-border)]">
               {EXAMPLE_QUERIES.map((query, idx) => (
                 <li key={query}>
                   <button
                     type="button"
-                    onClick={() => handleSelectQuery(query)}
+                    onClick={() => handleExample(query)}
+                    disabled={isSubmitting}
                     className="group flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left transition-colors duration-[var(--transition-fast)] hover:bg-[var(--color-surface)] sm:px-2"
                   >
                     <span className="flex items-baseline gap-3">
@@ -80,10 +359,9 @@ export function AiAssistantSection() {
                         &ldquo;{query}&rdquo;
                       </span>
                     </span>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform duration-[var(--transition-fast)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-brand-violet)]"
-                      aria-hidden="true"
-                    />
+                    <span className="text-[var(--text-xs)] font-semibold text-[var(--color-brand-violet)]">
+                      Use prompt
+                    </span>
                   </button>
                 </li>
               ))}

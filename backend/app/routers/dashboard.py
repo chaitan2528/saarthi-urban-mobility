@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import AuthorizationContext, require_permission
 from app.models import (
     AccessibilityInfo,
     CommunityReport,
@@ -22,7 +23,10 @@ router = APIRouter(prefix="/api/v1/dashboard", tags=["Dashboard"])
     response_model=DashboardStatsResponse,
     summary="Get real database record counts",
 )
-def get_dashboard_stats(db: Session = Depends(get_db)) -> DashboardStatsResponse:
+def get_dashboard_stats(
+    _: AuthorizationContext = Depends(require_permission("users:manage")),
+    db: Session = Depends(get_db),
+) -> DashboardStatsResponse:
     """Return actual counts from PostgreSQL tables (zero when unpopulated)."""
     try:
         reports_count = db.scalar(select(func.count(CommunityReport.id))) or 0

@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     ai_rate_limit_per_minute: int = 15
     ai_max_input_length: int = 500
     admin_api_token: str = ""
+    admin_emails: str = ""
+    legacy_admin_token_enabled: bool = True
+
+    # Session authentication
+    auth_session_cookie_name: str = "saarthi_session"
+    auth_csrf_cookie_name: str = "saarthi_csrf"
+    auth_session_ttl_minutes: int = 60 * 24 * 7
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: str = "lax"
+    auth_rate_limit_per_minute: int = 20
 
     # Community report image uploads
     upload_dir: str = "./uploads"

@@ -8,6 +8,8 @@ import {
   SignInPage,
 } from './pages'
 import { Card, CardContent, CardDescription, CardHeader } from './components/ui'
+import { AuthGuard } from './auth/AuthGuard'
+import { AuthProvider } from './auth/AuthContext'
 
 function SubpageShell() {
   return (
@@ -48,18 +50,20 @@ function NotFoundPage() {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<MainLayout />}>
-          <Route index element={<HomePage />} />
-          <Route element={<SubpageShell />}>
-            <Route path="plan" element={<PlannerPage />} />
-            <Route path="explore" element={<ExplorePage />} />
-            <Route path="about" element={<AboutPage />} />
-            <Route path="sign-in" element={<SignInPage />} />
-            <Route path="*" element={<NotFoundPage />} />
+      <AuthProvider>
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route index element={<HomePage />} />
+            <Route element={<SubpageShell />}>
+              <Route path="plan" element={<AuthGuard><PlannerPage /></AuthGuard>} />
+              <Route path="explore" element={<AuthGuard><ExplorePage /></AuthGuard>} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="sign-in" element={<SignInPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
-        </Route>
-      </Routes>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

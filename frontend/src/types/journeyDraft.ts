@@ -11,9 +11,17 @@ export type AccessibilityPreference =
   | 'fewer_transfers'
   | 'seating_priority_needed'
 
+export interface DraftSelectedLocation {
+  name: string
+  lat: number
+  lon: number
+}
+
 export interface JourneyDraftState {
   origin?: string
   destination?: string
+  originLocation?: DraftSelectedLocation | null
+  destinationLocation?: DraftSelectedLocation | null
   travelPreference?: TravelPreference
   accessibilityPreferences?: AccessibilityPreference[]
   assistantPrompt?: string

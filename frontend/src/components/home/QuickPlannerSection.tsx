@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -8,7 +9,11 @@ import {
   Navigation,
   SlidersHorizontal,
 } from 'lucide-react'
-import { Button, Input } from '../ui'
+import { Button } from '../ui'
+import {
+  LocationAutocomplete,
+  type SelectedLocationValue,
+} from '../map/LocationAutocomplete'
 import {
   ACCESSIBILITY_PREFERENCE_LABELS,
   TRAVEL_PREFERENCE_LABELS,
@@ -42,8 +47,13 @@ export function QuickPlannerSection({
   originInputRef,
 }: QuickPlannerSectionProps) {
   const navigate = useNavigate()
+  const { user, isLoading } = useAuth()
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
+  const [originLocation, setOriginLocation] =
+    useState<SelectedLocationValue | null>(null)
+  const [destinationLocation, setDestinationLocation] =
+    useState<SelectedLocationValue | null>(null)
   const [swapRotation, setSwapRotation] = useState(0)
   const [travelPreference, setTravelPreference] =
     useState<TravelPreference>('balanced')
@@ -55,6 +65,8 @@ export function QuickPlannerSection({
   function handleSwap() {
     setOrigin(destination)
     setDestination(origin)
+    setOriginLocation(destinationLocation)
+    setDestinationLocation(originLocation)
     setSwapRotation((deg) => deg + 180)
     if (errorMessage) setErrorMessage(null)
   }
@@ -73,8 +85,10 @@ export function QuickPlannerSection({
     const trimmedOrigin = origin.trim()
     const trimmedDestination = destination.trim()
 
-    if (!trimmedOrigin && !trimmedDestination) {
-      setErrorMessage('Enter a starting location and destination to continue.')
+    if (!trimmedOrigin || !trimmedDestination) {
+      setErrorMessage(
+        'Enter both a starting location and destination to plan your journey.',
+      )
       return
     }
 
@@ -83,11 +97,27 @@ export function QuickPlannerSection({
     const draft: JourneyDraftState = {
       origin: trimmedOrigin || undefined,
       destination: trimmedDestination || undefined,
+      originLocation: originLocation ?? undefined,
+      destinationLocation: destinationLocation ?? undefined,
       travelPreference,
       accessibilityPreferences,
     }
 
     navigate('/plan', { state: draft })
+  }
+
+  if (isLoading || !user) {
+    return (
+      <section id="quick-planner" aria-labelledby="quick-planner-heading" className="relative z-10 -mt-10 scroll-mt-20 pb-10 sm:-mt-12 sm:pb-14">
+        <div className="saarthi-container">
+          <div className="rounded-[var(--radius-panel)] border border-[var(--color-border-strong)] bg-[var(--color-white)] p-5 shadow-[var(--shadow-lg)] sm:p-7">
+            <h2 id="quick-planner-heading" className="font-[var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[var(--color-navy)]">Journey Planner</h2>
+            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Sign in to search locations and plan a journey with verified backend data.</p>
+            {!isLoading && <Button type="button" variant="primary" size="md" className="mt-4" onClick={() => navigate('/sign-in', { state: { from: '/#quick-planner' } })}>Sign in to plan</Button>}
+          </div>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -116,24 +146,34 @@ export function QuickPlannerSection({
             </div>
 
             <span className="text-[length:var(--text-xs)] font-medium text-[var(--color-text-muted)]">
-              Frontend draft · Backend routing &amp; live feeds not connected
+              Location pins saved · Route results open in the planner
             </span>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-5">
             {/* Origin / Animated Swap / Destination */}
             <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[1fr_auto_1fr]">
-              <Input
-                ref={originInputRef}
+              <LocationAutocomplete
+                inputRef={originInputRef}
                 label="Starting location"
-                placeholder="Enter starting point or landmark"
+                placeholder="Search starting point or landmark (e.g. MIT, CIDCO)"
                 value={origin}
-                onChange={(event) => {
-                  setOrigin(event.target.value)
+                selectedLocation={originLocation}
+                onChangeText={(text) => {
+                  setOrigin(text)
+                  setOriginLocation(null)
                   if (errorMessage) setErrorMessage(null)
                 }}
+                onSelectLocation={(loc) => {
+                  setOrigin(loc.name)
+                  setOriginLocation(loc)
+                  if (errorMessage) setErrorMessage(null)
+                }}
+                onClearSelection={() => {
+                  setOrigin('')
+                  setOriginLocation(null)
+                }}
                 leftIcon={<MapPin className="h-4 w-4 text-[var(--color-navy)]" />}
-                autoComplete="off"
               />
 
               <div className="flex justify-center lg:pb-0.5">
@@ -155,18 +195,28 @@ export function QuickPlannerSection({
                 </Button>
               </div>
 
-              <Input
+              <LocationAutocomplete
                 label="Destination"
-                placeholder="Enter where you want to go"
+                placeholder="Search where you want to go (e.g. Railway Station)"
                 value={destination}
-                onChange={(event) => {
-                  setDestination(event.target.value)
+                selectedLocation={destinationLocation}
+                onChangeText={(text) => {
+                  setDestination(text)
+                  setDestinationLocation(null)
                   if (errorMessage) setErrorMessage(null)
+                }}
+                onSelectLocation={(loc) => {
+                  setDestination(loc.name)
+                  setDestinationLocation(loc)
+                  if (errorMessage) setErrorMessage(null)
+                }}
+                onClearSelection={() => {
+                  setDestination('')
+                  setDestinationLocation(null)
                 }}
                 leftIcon={
                   <Navigation className="h-4 w-4 text-[var(--color-brand-violet)]" />
                 }
-                autoComplete="off"
               />
             </div>
 

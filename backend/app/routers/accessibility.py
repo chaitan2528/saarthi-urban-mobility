@@ -1,11 +1,11 @@
-import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db, get_settings
+from app.dependencies import current_auth_dependency, require_permission
 from app.schemas import (
     AccessibilityAssessRequest,
     AccessibilityAssessResponse,
@@ -25,24 +25,11 @@ from app.services.accessibility_service import (
 router = APIRouter(prefix="/api/v1/accessibility", tags=["Accessibility"])
 
 
-def require_admin_token(
-    x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
-) -> None:
-    """Protect administrative write operations without hardcoded credentials."""
-    configured = get_settings().admin_api_token.strip()
-    if not configured:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Administrative write operations are disabled until "
-                "ADMIN_API_TOKEN is configured."
-            ),
-        )
-    if not x_admin_token or not secrets.compare_digest(x_admin_token, configured):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing administrative credentials.",
-        )
+require_admin_token = require_permission(
+    "transport:manage",
+    csrf=True,
+    allow_legacy_admin_token=True,
+)
 
 
 @router.get("/status", response_model=ModuleStatusResponse)
@@ -67,6 +54,7 @@ def get_locations(
     offset: int = Query(default=0, ge=0),
     q: str | None = Query(default=None, min_length=1, max_length=100),
     data_status: AccessibilityStatusType | None = Query(default=None),
+    _: object = Depends(current_auth_dependency),
     db: Session = Depends(get_db),
 ) -> AccessibilityLocationsListResponse:
     try:
@@ -91,6 +79,7 @@ def get_locations(
 )
 def get_location_detail(
     location_id: UUID,
+    _: object = Depends(current_auth_dependency),
     db: Session = Depends(get_db),
 ) -> AccessibilityLocationResponse:
     try:
@@ -116,6 +105,7 @@ def get_location_detail(
 )
 def assess_location_accessibility(
     payload: AccessibilityAssessRequest,
+    _: object = Depends(current_auth_dependency),
     db: Session = Depends(get_db),
 ) -> AccessibilityAssessResponse:
     try:

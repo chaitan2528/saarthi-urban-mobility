@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db, get_settings
+from app.dependencies import AuthContext, current_auth_dependency
 from app.schemas import (
     AIClassifyReportRequest,
     AIClassifyReportResponse,
@@ -83,6 +84,7 @@ def ai_status() -> AIStatusResponse:
 async def interpret_journey_endpoint(
     payload: AIJourneyInterpretRequest,
     provider: LLMProvider = Depends(get_llm_provider),
+    _: AuthContext = Depends(current_auth_dependency),
 ) -> AIJourneyInterpretationResponse:
     settings = get_settings()
     try:
@@ -106,6 +108,7 @@ async def plan_journey_with_ai_endpoint(
     response: Response,
     db: Session = Depends(get_db),
     provider: LLMProvider = Depends(get_llm_provider),
+    _: AuthContext = Depends(current_auth_dependency),
 ) -> AIPlanJourneyResponse:
     settings = get_settings()
     try:
@@ -130,6 +133,7 @@ async def plan_journey_with_ai_endpoint(
 async def classify_report_endpoint(
     payload: AIClassifyReportRequest,
     provider: LLMProvider = Depends(get_llm_provider),
+    _: AuthContext = Depends(current_auth_dependency),
 ) -> AIClassifyReportResponse:
     settings = get_settings()
     try:

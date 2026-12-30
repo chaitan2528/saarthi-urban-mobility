@@ -24,6 +24,7 @@ from app.schemas import (
     ReportSubmissionInput,
 )
 from app.services.storage_service import ImageStorageBackend
+from app.services.audit_service import record_admin_action
 
 CATEGORY_LABELS: dict[str, tuple[str, str]] = {
     "damaged_roads": ("Damaged Roads", "Potholes, broken pavement, or road damage."),
@@ -111,7 +112,7 @@ def _to_public_response(report: CommunityReport) -> PublicReportResponse:
         location_name=report.location_name,
         latitude=report.latitude,
         longitude=report.longitude,
-        reporter_name=report.reporter_name,
+        reporter_name=None,
         status=report.status.slug,
         status_name=report.status.name,
         data_status=report.data_status,
@@ -174,6 +175,8 @@ async def submit_report(
     data: ReportSubmissionInput,
     image: UploadFile | None,
     storage: ImageStorageBackend,
+    owner_id: UUID,
+    actor: str,
 ) -> PublicReportResponse:
     """Create a community report in 'submitted' status with optional validated image."""
     category = _get_or_create_category(db, data.category)
@@ -183,6 +186,7 @@ async def submit_report(
 
     try:
         report = CommunityReport(
+            user_id=owner_id,
             title=data.title,
             description=data.description,
             location_name=data.location_name,
@@ -201,7 +205,7 @@ async def submit_report(
             report_id=report.id,
             previous_status_id=None,
             new_status_id=submitted_status.id,
-            updated_by=data.reporter_name or "citizen",
+            updated_by=actor,
             note="Initial report submission.",
         )
         db.add(history_entry)
@@ -277,10 +281,14 @@ def list_public_reports(
     category: str | None = None,
     status_slug: str | None = None,
     search: str | None = None,
+    owner_id: UUID | None = None,
 ) -> PublicReportsListResponse:
     stmt, count_stmt = _build_filtered_query(
         category=category, status_slug=status_slug, search=search
     )
+    if owner_id is not None:
+        stmt = stmt.where(CommunityReport.user_id == owner_id)
+        count_stmt = count_stmt.where(CommunityReport.user_id == owner_id)
     total = db.scalar(count_stmt) or 0
     rows = (
         db.scalars(
@@ -297,6 +305,10 @@ def list_public_reports(
         offset=offset,
         items=[_to_public_response(r) for r in rows],
     )
+
+
+def list_owned_reports(db: Session, *, owner_id: UUID, limit: int = 20, offset: int = 0) -> PublicReportsListResponse:
+    return list_public_reports(db, owner_id=owner_id, limit=limit, offset=offset)
 
 
 def get_public_report(db: Session, report_id: UUID) -> PublicReportResponse:
@@ -357,6 +369,8 @@ def update_report_status(
     *,
     report_id: UUID,
     payload: ReportStatusUpdateRequest,
+    actor: str,
+    actor_user_id: UUID | None = None,
 ) -> AdminReportResponse:
     report = db.scalar(
         select(CommunityReport)
@@ -400,11 +414,22 @@ def update_report_status(
         report_id=report.id,
         previous_status_id=previous_status_id,
         new_status_id=new_status.id,
-        updated_by=payload.updated_by,
+        updated_by=actor,
         note=payload.note,
     )
     db.add(history_entry)
     db.commit()
     db.refresh(report)
+    response = _to_admin_response(report)
+    record_admin_action(
+        db,
+        actor_user_id=actor_user_id,
+        actor_label=actor,
+        action="report.status.update",
+        target_type="community_report",
+        target_id=str(report.id),
+        details={"status": target_slug},
+    )
+    db.commit()
 
-    return _to_admin_response(report)
+    return response

@@ -4,7 +4,7 @@ from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import check_database_connection, get_settings
-from app.routers import accessibility, ai, dashboard, journeys, reports
+from app.routers import accessibility, admin_transport, admin_users, ai, auth, dashboard, journeys, locations, reports, transport
 from app.schemas import HealthResponse, WelcomeResponse
 
 settings = get_settings()
@@ -21,9 +21,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
 )
 
 app.include_router(journeys.router)
@@ -31,6 +31,11 @@ app.include_router(reports.router)
 app.include_router(accessibility.router)
 app.include_router(dashboard.router)
 app.include_router(ai.router)
+app.include_router(admin_transport.router)
+app.include_router(transport.router)
+app.include_router(locations.router)
+app.include_router(auth.router)
+app.include_router(admin_users.router)
 
 
 @app.get("/", response_model=WelcomeResponse, tags=["General"])

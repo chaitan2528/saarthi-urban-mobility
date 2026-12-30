@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db, get_settings
-from app.routers.accessibility import require_admin_token
+from app.dependencies import AuthorizationContext, require_permission
 from app.schemas import (
     AdminReportResponse,
     AdminReportsListResponse,
@@ -25,6 +25,7 @@ from app.services.report_service import (
     ReportNotFoundError,
     get_public_report,
     list_admin_reports,
+    list_owned_reports,
     list_public_reports,
     submit_report,
     update_report_status,
@@ -36,6 +37,11 @@ from app.services.storage_service import (
 )
 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports"])
+
+require_report_create = require_permission("reports:create", csrf=True)
+require_report_moderation = require_permission(
+    "reports:moderate", csrf=True, allow_legacy_admin_token=True
+)
 
 
 def get_storage_backend() -> ImageStorageBackend:
@@ -74,6 +80,7 @@ async def create_report(
     reporter_name: Annotated[str | None, Form()] = None,
     reporter_contact: Annotated[str | None, Form()] = None,
     image: Annotated[UploadFile | None, File()] = None,
+    authz: AuthorizationContext = Depends(require_report_create),
     db: Session = Depends(get_db),
     storage: ImageStorageBackend = Depends(get_storage_backend),
 ) -> PublicReportResponse:
@@ -100,6 +107,8 @@ async def create_report(
             data=validated,
             image=image,
             storage=storage,
+            owner_id=authz.auth.user.id if authz.auth is not None else UUID(int=0),
+            actor=authz.actor,
         )
     except InvalidReportCategoryError as exc:
         raise HTTPException(
@@ -150,7 +159,6 @@ def get_public_reports(
 @router.get(
     "/admin",
     response_model=AdminReportsListResponse,
-    dependencies=[Depends(require_admin_token)],
     summary="Admin view of community reports including contact & status history",
 )
 def get_admin_reports(
@@ -159,6 +167,7 @@ def get_admin_reports(
     category: ReportCategorySlug | None = Query(default=None),
     status_filter: ReportStatusSlug | None = Query(default=None, alias="status"),
     q: str | None = Query(default=None, min_length=1, max_length=100),
+    _: AuthorizationContext = Depends(require_report_moderation),
     db: Session = Depends(get_db),
 ) -> AdminReportsListResponse:
     try:
@@ -175,6 +184,22 @@ def get_admin_reports(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database unavailable while listing admin reports.",
         ) from exc
+
+
+@router.get(
+    "/mine",
+    response_model=PublicReportsListResponse,
+    summary="List reports submitted by the authenticated user",
+)
+def get_my_reports(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    auth: AuthorizationContext = Depends(require_permission("reports:read_own")),
+    db: Session = Depends(get_db),
+) -> PublicReportsListResponse:
+    if auth.auth is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+    return list_owned_reports(db, owner_id=auth.auth.user.id, limit=limit, offset=offset)
 
 
 @router.get(
@@ -203,12 +228,12 @@ def get_report_detail(
 @router.patch(
     "/{report_id}/status",
     response_model=AdminReportResponse,
-    dependencies=[Depends(require_admin_token)],
     summary="Admin-protected report lifecycle status transition",
 )
 def patch_report_status(
     report_id: UUID,
     payload: ReportStatusUpdateRequest,
+    authz: AuthorizationContext = Depends(require_report_moderation),
     db: Session = Depends(get_db),
 ) -> AdminReportResponse:
     try:
@@ -216,6 +241,8 @@ def patch_report_status(
             db,
             report_id=report_id,
             payload=payload,
+            actor=authz.actor,
+            actor_user_id=authz.auth.user.id if authz.auth is not None else None,
         )
     except ReportNotFoundError as exc:
         raise HTTPException(

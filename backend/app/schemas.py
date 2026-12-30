@@ -24,6 +24,64 @@ class HealthResponse(BaseModel):
     timestamp: datetime
 
 
+class AuthRegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=3, max_length=320)
+    password: str = Field(..., min_length=10, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if "@" not in normalized or normalized.startswith("@") or normalized.endswith("@"):
+            raise ValueError("Enter a valid email address.")
+        return normalized
+
+
+class AuthLoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=3, max_length=320)
+    password: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class AuthUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    id: UUID
+    email: str
+    account_status: Literal["active", "suspended", "pending"]
+    email_verified: bool
+    created_at: datetime
+
+
+class AuthMessageResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str
+    user: AuthUserResponse | None = None
+
+
+class RoleAssignmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "moderator", "admin", "super_admin"]
+
+
+class RoleAssignmentResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: UUID
+    email: str
+    roles: list[str]
+
+
 class DashboardStatsResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -401,10 +459,11 @@ class AdminReportsListResponse(BaseModel):
 
 
 class ReportStatusUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # `updated_by` was accepted by the legacy API but is intentionally ignored;
+    # the backend derives the actor from the authenticated session.
+    model_config = ConfigDict(extra="ignore")
 
     status: ReportStatusSlug
-    updated_by: str = Field(default="admin", min_length=2, max_length=120)
     note: str | None = Field(default=None, max_length=1000)
 
 
@@ -546,6 +605,59 @@ class AIClassifyReportResponse(BaseModel):
     requires_human_review: bool = True
 
 
+TransitDatasetType = Literal[
+    "agencies",
+    "stops",
+    "routes",
+    "route_stops",
+    "schedules",
+    "fares",
+]
+
+
+class TransitRowIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    row_number: int
+    field: str | None = None
+    message: str
+
+
+class TransitImportReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_name: str
+    dataset_type: TransitDatasetType
+    source: str | None = None
+    source_id: UUID | None = None
+    validation_timestamp: datetime
+    total_records: int
+    valid_records: int
+    invalid_records: int
+    warnings: list[str]
+    duplicate_candidates: list[TransitRowIssue]
+    errors: list[TransitRowIssue]
+    import_status: Literal[
+        "dry_run_passed",
+        "dry_run_failed",
+        "imported",
+        "completed_with_skips",
+        "failed_rolled_back",
+    ]
+    imported_records: int
+    skipped_records: int
+    rejected_records: int
+
+
+class TransitImportsStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: str
+    auth_mode: str
+    table_counts: dict[str, int]
+    recent_reports: list[TransitImportReport]
+
+
 TransitDataStatusType = Literal[
     "verified",
     "unverified",
@@ -653,4 +765,319 @@ class TransitFareCreate(BaseModel):
     effective_until: date | None = None
     data_status: TransitDataStatusType = "unavailable"
     source_id: UUID
+    last_verified_at: datetime | None = None
+
+
+class TransportDataSourceResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    source_name: str
+    source_url: str | None = None
+    source_type: str
+    retrieved_at: datetime
+    published_at: datetime | None = None
+    verification_status: TransitDataStatusType
+    notes: str | None = None
+
+
+class TransitDataQualityInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data_status: TransitDataStatusType
+    is_verified: bool
+    is_estimated: bool
+    is_outdated: bool
+    is_unavailable: bool
+    last_verified_at: datetime | None = None
+    source: TransportDataSourceResponse
+
+
+class TransportAgencyResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    name: str
+    agency_type: str
+    contact_information: str | None = None
+    website: str | None = None
+    created_at: datetime
+
+
+class TransportAgenciesListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    agencies: list[TransportAgencyResponse]
+
+
+class TransitStopResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    external_id: str | None = None
+    name: str
+    latitude: float | None = None
+    longitude: float | None = None
+    has_coordinates: bool
+    locality: str | None = None
+    landmark: str | None = None
+    wheelchair_boarding_status: WheelchairBoardingType
+    data_quality: TransitDataQualityInfo
+    created_at: datetime
+
+
+class TransitStopsListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    stops: list[TransitStopResponse]
+
+
+class NearbyTransitStopItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stop: TransitStopResponse
+    distance_km: float
+
+
+class NearbyTransitStopsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query_latitude: float
+    query_longitude: float
+    radius_km: float
+    total_matches: int
+    excluded_missing_coordinates_count: int
+    stops: list[NearbyTransitStopItem]
+
+
+class TransitRouteSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    external_id: str | None = None
+    agency_id: UUID
+    agency_name: str
+    route_number: str | None = None
+    route_name: str
+    transport_mode: str
+    direction: str | None = None
+    origin_stop_id: UUID | None = None
+    origin_stop_name: str | None = None
+    destination_stop_id: UUID | None = None
+    destination_stop_name: str | None = None
+    data_quality: TransitDataQualityInfo
+    created_at: datetime
+
+
+class TransitRoutesListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    routes: list[TransitRouteSummaryResponse]
+
+
+class TransitRouteDetailResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route: TransitRouteSummaryResponse
+    agency: TransportAgencyResponse
+    origin_stop: TransitStopResponse | None = None
+    destination_stop: TransitStopResponse | None = None
+    stop_count: int
+    schedule_count: int
+    fare_count: int
+
+
+class TransitRouteStopItemResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    route_id: UUID
+    stop_sequence: int
+    estimated_distance_from_previous: float | None = None
+    stop: TransitStopResponse
+
+
+class TransitRouteStopsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route_id: UUID
+    route_number: str | None = None
+    route_name: str
+    total_stops: int
+    stops: list[TransitRouteStopItemResponse]
+
+
+class TransitScheduleResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    route_id: UUID
+    direction: str | None = None
+    first_departure: time | None = None
+    last_departure: time | None = None
+    frequency_minutes: int | None = None
+    operating_days: str | None = None
+    effective_from: date | None = None
+    effective_until: date | None = None
+    data_quality: TransitDataQualityInfo
+    created_at: datetime
+
+
+class TransitRouteSchedulesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route_id: UUID
+    route_number: str | None = None
+    route_name: str
+    total_schedules: int
+    schedules: list[TransitScheduleResponse]
+
+
+class TransitFareResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    agency_id: UUID
+    route_id: UUID | None = None
+    scope: Literal["route_specific", "agency_general"]
+    fare_type: str
+    minimum_distance: float | None = None
+    maximum_distance: float | None = None
+    adult_fare: Decimal | None = None
+    child_fare: Decimal | None = None
+    concession_type: str | None = None
+    effective_from: date | None = None
+    effective_until: date | None = None
+    data_quality: TransitDataQualityInfo
+    created_at: datetime
+
+
+class TransitRouteFaresResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route_id: UUID
+    route_number: str | None = None
+    route_name: str
+    agency_id: UUID
+    agency_name: str
+    total_fares: int
+    fares: list[TransitFareResponse]
+
+
+class TransitStopUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    external_id: str | None = Field(default=None, max_length=100)
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    clear_coordinates: bool = False
+    locality: str | None = Field(default=None, max_length=120)
+    landmark: str | None = Field(default=None, max_length=160)
+    wheelchair_boarding_status: WheelchairBoardingType | None = None
+    data_status: TransitDataStatusType | None = None
+    source_id: UUID | None = None
+    last_verified_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_coord_pair(self) -> "TransitStopUpdate":
+        if not self.clear_coordinates and ((self.latitude is None) != (self.longitude is None)):
+            raise ValueError("Provide both 'latitude' and 'longitude' together.")
+        return self
+
+
+class TransitRouteUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    external_id: str | None = Field(default=None, max_length=100)
+    agency_id: UUID | None = None
+    route_number: str | None = Field(default=None, max_length=64)
+    route_name: str | None = Field(default=None, min_length=2, max_length=200)
+    transport_mode: str | None = Field(default=None, min_length=2, max_length=40)
+    direction: str | None = Field(default=None, max_length=64)
+    origin_stop_id: UUID | None = None
+    destination_stop_id: UUID | None = None
+    data_status: TransitDataStatusType | None = None
+    source_id: UUID | None = None
+    last_verified_at: datetime | None = None
+
+
+class TransitRouteStopAttachRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stop_id: UUID
+    stop_sequence: int = Field(..., ge=1)
+    estimated_distance_from_previous: float | None = Field(default=None, ge=0.0)
+
+
+class TransitRouteStopUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stop_id: UUID | None = None
+    stop_sequence: int | None = Field(default=None, ge=1)
+    estimated_distance_from_previous: float | None = Field(default=None, ge=0.0)
+
+
+class TransitScheduleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    direction: str | None = Field(default=None, max_length=64)
+    first_departure: time | None = None
+    last_departure: time | None = None
+    frequency_minutes: int | None = Field(default=None, gt=0)
+    operating_days: str | None = Field(default=None, max_length=64)
+    effective_from: date | None = None
+    effective_until: date | None = None
+    data_status: TransitDataStatusType | None = None
+    source_id: UUID | None = None
+    last_verified_at: datetime | None = None
+
+
+class LocationSuggestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    place_id: str
+    display_name: str
+    short_name: str
+    latitude: float
+    longitude: float
+    category: str | None = None
+    place_type: str | None = None
+    source: str
+    data_status: Literal["estimated"] = "estimated"
+
+
+class LocationSearchResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+    total_results: int
+    cached: bool
+    source: str
+    results: list[LocationSuggestion]
+
+
+class TransitFareUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    route_id: UUID | None = None
+    fare_type: str | None = Field(default=None, min_length=2, max_length=40)
+    minimum_distance: float | None = Field(default=None, ge=0.0)
+    maximum_distance: float | None = Field(default=None, ge=0.0)
+    adult_fare: Decimal | None = Field(default=None, ge=Decimal("0"))
+    child_fare: Decimal | None = Field(default=None, ge=Decimal("0"))
+    concession_type: str | None = Field(default=None, max_length=64)
+    effective_from: date | None = None
+    effective_until: date | None = None
+    data_status: TransitDataStatusType | None = None
+    source_id: UUID | None = None
     last_verified_at: datetime | None = None

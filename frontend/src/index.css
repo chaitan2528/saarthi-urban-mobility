@@ -94,3 +94,37 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+@keyframes saarthi-dash-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes saarthi-gps-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.16;
+  }
+}
+
+.saarthi-route-animated {
+  animation: saarthi-dash-flow 1.4s linear infinite;
+}
+
+.saarthi-gps-pulse-ring {
+  transform-origin: center;
+  animation: saarthi-gps-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saarthi-route-animated,
+  .saarthi-gps-pulse-ring {
+    animation: none;
+  }
+}
