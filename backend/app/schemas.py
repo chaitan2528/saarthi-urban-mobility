@@ -253,3 +253,155 @@ class AccessibilityAssessResponse(BaseModel):
     criteria: list[AccessibilityCriteriaItem]
     warnings: list[str]
     message: str
+
+
+ReportCategorySlug = Literal[
+    "damaged_roads",
+    "broken_footpaths",
+    "missing_wheelchair_ramps",
+    "blocked_pedestrian_pathways",
+    "inaccessible_bus_stops",
+    "missing_tactile_paving",
+    "unsafe_pedestrian_crossings",
+    "other",
+]
+
+ReportStatusSlug = Literal[
+    "submitted",
+    "under_review",
+    "verified",
+    "in_progress",
+    "resolved",
+    "rejected",
+]
+
+
+class ReportSubmissionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: ReportCategorySlug
+    title: str = Field(..., min_length=4, max_length=160)
+    description: str = Field(..., min_length=10, max_length=2000)
+    location_name: str | None = Field(default=None, max_length=160)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    reporter_name: str | None = Field(default=None, max_length=120)
+    reporter_contact: str | None = Field(default=None, max_length=160)
+
+    @field_validator("title", "description")
+    @classmethod
+    def clean_required_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
+
+    @model_validator(mode="after")
+    def check_location_and_coords(self) -> "ReportSubmissionInput":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Provide both 'latitude' and 'longitude' together.")
+        if not self.location_name and self.latitude is None:
+            raise ValueError(
+                "Provide either 'location_name' or both 'latitude' and 'longitude'."
+            )
+        return self
+
+
+class ReportImagePublicInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    content_type: str
+    file_size_bytes: int
+    created_at: datetime
+
+
+class ReportImageAdminInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    storage_key: str
+    storage_backend: str
+    content_type: str
+    file_size_bytes: int
+    created_at: datetime
+
+
+class ReportStatusHistoryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    previous_status: str | None
+    new_status: str
+    updated_by: str
+    note: str | None = None
+    changed_at: datetime
+
+
+class PublicReportResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    category: str
+    category_name: str
+    title: str
+    description: str
+    location_name: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    reporter_name: str | None = None
+    status: str
+    status_name: str
+    data_status: str
+    has_image: bool
+    images: list[ReportImagePublicInfo]
+    created_at: datetime
+    updated_at: datetime
+
+
+class PublicReportsListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    items: list[PublicReportResponse]
+
+
+class AdminReportResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    category: str
+    category_name: str
+    title: str
+    description: str
+    location_name: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    reporter_name: str | None = None
+    reporter_contact: str | None = None
+    status: str
+    status_name: str
+    data_status: str
+    images: list[ReportImageAdminInfo]
+    status_history: list[ReportStatusHistoryItem]
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminReportsListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    limit: int
+    offset: int
+    items: list[AdminReportResponse]
+
+
+class ReportStatusUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: ReportStatusSlug
+    updated_by: str = Field(default="admin", min_length=2, max_length=120)
+    note: str | None = Field(default=None, max_length=1000)

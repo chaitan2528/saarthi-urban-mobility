@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -101,6 +101,14 @@ class CommunityReport(Base):
     location_name: Mapped[str | None] = mapped_column(
         String(160), nullable=True
     )
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reporter_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True
+    )
+    reporter_contact: Mapped[str | None] = mapped_column(
+        String(160), nullable=True
+    )
 
     category_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -133,3 +141,82 @@ class CommunityReport(Base):
     accessibility_info: Mapped["AccessibilityInfo | None"] = relationship(
         back_populates="reports"
     )
+    status_history: Mapped[list["ReportStatusHistory"]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+        order_by="ReportStatusHistory.changed_at.asc()",
+    )
+    images: Mapped[list["ReportImage"]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+    )
+
+
+class ReportStatusHistory(Base):
+    """Immutable audit trail of report lifecycle status transitions."""
+
+    __tablename__ = "report_status_history"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("community_reports.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    previous_status_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("report_statuses.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    new_status_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("report_statuses.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    updated_by: Mapped[str] = mapped_column(String(120), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+
+    report: Mapped["CommunityReport"] = relationship(
+        back_populates="status_history"
+    )
+    previous_status: Mapped["ReportStatus | None"] = relationship(
+        foreign_keys=[previous_status_id]
+    )
+    new_status: Mapped["ReportStatus"] = relationship(
+        foreign_keys=[new_status_id]
+    )
+
+
+class ReportImage(Base):
+    """Metadata and safe server-generated storage reference for report images."""
+
+    __tablename__ = "report_images"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("community_reports.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    storage_key: Mapped[str] = mapped_column(
+        String(255), unique=True, nullable=False
+    )
+    storage_backend: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="local"
+    )
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    report: Mapped["CommunityReport"] = relationship(back_populates="images")

@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     admin_api_token: str = ""
 
+    # Community report image uploads
+    upload_dir: str = "./uploads"
+    max_upload_size_bytes: int = 5 * 1024 * 1024
+
     # External routing & geocoding services
     osrm_base_url: str = "https://router.project-osrm.org"
     nominatim_base_url: str = "https://nominatim.openstreetmap.org"
